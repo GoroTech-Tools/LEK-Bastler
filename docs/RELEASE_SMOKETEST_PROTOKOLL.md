@@ -107,7 +107,7 @@ Nachvollziehbare, wiederholbare Dokumentation der Release-Smoketests je Version.
 
 ### Post-Release (GitHub)
 
-- Release veröffentlicht/aktualisiert unter: <https://github.com/TomGorontzy/LEK-Bastler/releases/tag/v3.7.0>
+- Release veröffentlicht/aktualisiert unter: <https://github.com/GoroTech-Tools/LEK-Bastler/releases/tag/v3.7.0>
 - Enthaltenes Asset: `LEK-Bastler_3.7.0.zip`
 
 ## Protokoll: v3.7.3 (2026-06-07)
@@ -232,5 +232,5 @@ Nachvollziehbare, wiederholbare Dokumentation der Release-Smoketests je Version.
 
 ### Post-Release (GitHub)
 
-- Release veröffentlicht/aktualisiert unter: <https://github.com/TomGorontzy/LEK-Bastler/releases/tag/v3.7.6>
+- Release veröffentlicht/aktualisiert unter: <https://github.com/GoroTech-Tools/LEK-Bastler/releases/tag/v3.7.6>
 - Enthaltenes Asset: `LEK-Bastler_3.7.6.zip`
