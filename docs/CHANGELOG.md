@@ -12,6 +12,17 @@ Alle relevanten Änderungen an diesem Projekt werden hier dokumentiert.
 
 - Keine Änderungen dokumentiert.
 
+## [3.7.9] - 2026-12-11
+
+### Changed
+
+- Die zuletzt eingeführten Keep-Regeln für Aufgabenabsätze und tabellenbasierte Inhalte im LEK-Export wurden zurückgenommen.
+- Leere Absätze werden beim Bearbeiten und Exportieren von Aufgabeninhalten wieder wie zuvor behandelt.
+
+### Quality
+
+- Regressionstest-Suite erfolgreich: **31/31 OK** (`tools/test_regression_core.py`).
+
 ## [3.7.8] - 2026-12-11
 
 ### Changed

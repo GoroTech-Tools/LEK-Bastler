@@ -17,12 +17,12 @@ VSVersionInfo(
         '040904B0',
         [StringStruct('CompanyName', 'INN-tegrativ gGmbH'),
         StringStruct('FileDescription', 'LEK-Bastler'),
-        StringStruct('FileVersion', '3.7.8'),
+        StringStruct('FileVersion', '3.7.9'),
         StringStruct('InternalName', 'LEK-Bastler'),
         StringStruct('LegalCopyright', 'INN-tegrativ gGmbH'),
         StringStruct('OriginalFilename', 'LEK-Bastler.exe'),
         StringStruct('ProductName', 'LEK-Bastler'),
-        StringStruct('ProductVersion', '3.7.8')])
+        StringStruct('ProductVersion', '3.7.9')])
       ]),
     VarFileInfo([VarStruct('Translation', [1033, 1200])])
   ]
