@@ -12,6 +12,13 @@ Alle relevanten Änderungen an diesem Projekt werden hier dokumentiert.
 
 - Keine Änderungen dokumentiert.
 
+## [3.7.8] - 2026-12-11
+
+### Changed
+
+- Automatisiertes Build und GitHub Release für Version 3.7.8 vorbereitet.
+- Versionsstand in Programmmetadaten und Projektdokumentation aktualisiert.
+
 ## [3.7.7] - 2026-06-07
 
 ### Changed

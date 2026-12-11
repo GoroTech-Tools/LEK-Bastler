@@ -14,7 +14,7 @@ Kernfunktionen:
 - Erhaltung von Struktur und Formatierungen (inkl. Tabellen und Inhaltssteuerelemente)
 - Automatische Ablage im Verzeichnis `data/LEKs/`
 
-Aktueller Versionsstand: **3.7.7** (aus `src/build_version_info.txt`).
+Aktueller Versionsstand: **3.7.8** (aus `src/build_version_info.txt`).
 
 ## 2. Projektstruktur (aktuell)
 
@@ -94,8 +94,8 @@ Build-Skript: `src/build.ps1`
 
 Beispiel für aktuelle Version:
 
-- `dist/LEK-Bastler_3.7.7/LEK-Bastler_3.7.7.exe`
-- `release/LEK-Bastler_3.7.7.zip`
+- `dist/LEK-Bastler_3.7.8/LEK-Bastler_3.7.8.exe`
+- `release/LEK-Bastler_3.7.8.zip`
 
 ### 4.2 Deploy-Inhalt
 

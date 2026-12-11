@@ -8,7 +8,7 @@
 - Selektion: `src/task_selector.py`
 - Anwendungssymbol: `src/app_icon.ico`
 
-Aktueller Versionsstand: **3.7.7**.
+Aktueller Versionsstand: **3.7.8**.
 
 ## 2. Build-Konfiguration
 
