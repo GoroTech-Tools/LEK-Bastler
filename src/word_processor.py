@@ -8,6 +8,7 @@ from docx.enum.text import WD_LINE_SPACING, WD_ALIGN_PARAGRAPH, WD_TAB_ALIGNMENT
 from docx.enum.section import WD_SECTION, WD_ORIENT
 from docx.oxml.shared import qn
 from docx.oxml import OxmlElement
+from docx.text.paragraph import Paragraph
 from template_manager import TemplateManager
 from difflib import SequenceMatcher
 import re
@@ -2351,40 +2352,13 @@ class WordProcessor:
             p_pr.insert(0, p_style)
 
     def _insert_external_table_reference(self, doc, task):
-        """Fügt eine referenzierte externe Tabellen-/Dokumentdatei in die LEK ein.
-
-        Externe Inhalte werden nach Möglichkeit in einer eigenen Seite/Sektion ausgegeben.
-        """
+        """Fügt eine referenzierte externe Tabellen-/Dokumentdatei in die LEK ein."""
         path = str((task or {}).get('external_table_path') or '').strip()
         if not path or not Path(path).exists():
             return False
 
         source_doc = Document(path)
-        orientation = self._detect_external_document_orientation(
-            source_doc,
-            override=(task or {}).get('external_table_orientation', 'auto'),
-        )
-
-        started_own_page = False
-        try:
-            # Externe Inhalte nach Möglichkeit auf eigener Seite/Sektion beginnen
-            external_section = doc.add_section(WD_SECTION.NEW_PAGE)
-            self._apply_section_orientation(external_section, orientation)
-            started_own_page = True
-        except Exception:
-            started_own_page = False
-
         self._append_external_document_content(doc, source_doc)
-
-        if started_own_page:
-            try:
-                # Nach externen Inhalten wieder auf neue Seite wechseln,
-                # damit der restliche LEK-Inhalt separat weiterläuft.
-                continue_section = doc.add_section(WD_SECTION.NEW_PAGE)
-                self._apply_section_orientation(continue_section, 'portrait')
-            except Exception:
-                pass
-
         return True
 
     def _copy_paragraphs_for_lek(self, doc, paragraphs):
@@ -3177,18 +3151,72 @@ class WordProcessor:
 
     def append_task_to_lek_document(self, doc, task):
         """Fügt eine Aufgabe als Heading1 (+ Punkte) und Inhalt in ein LEK-Dokument ein."""
+        external_path = str(task.get('external_table_path') or '').strip()
+        original_page = None
+        if external_path and Path(external_path).exists():
+            orientation = self._detect_external_document_orientation(
+                Document(external_path), override=task.get('external_table_orientation', 'auto')
+            )
+            current_section = doc.sections[-1]
+            if (orientation == 'landscape') != self._is_landscape_section(current_section):
+                original_page = (current_section.orientation, current_section.page_width, current_section.page_height)
+                self._apply_section_orientation(doc.add_section(WD_SECTION.NEW_PAGE), orientation)
+
         all_elements = task.get('all_elements') or []
         table = None
         if len(all_elements) == 1 and all_elements[0].get('type') == 'table':
             table = all_elements[0].get('content')
 
         self._append_task_heading_with_points(doc, task, table=table)
+        heading = doc.paragraphs[-1]._p
         # Nach Überschrift 1 immer eine Leerzeile einfügen.
         spacer = doc.add_paragraph()
         self._set_paragraph_keep_rules(spacer, keep_with_next=True, keep_together=True)
         self.append_task_content_for_lek(doc, task, include_title=False)
         # Pro Aufgabe am Ende max. eine Leerzeile halten; zusätzlicher Trenner ergibt dann max. zwei.
         self._trim_trailing_empty_paragraphs_in_document(doc, max_empty=1)
+        self._keep_task_on_page(doc, heading)
+
+        if original_page is not None:
+            section = doc.add_section(WD_SECTION.NEW_PAGE)
+            section.orientation, section.page_width, section.page_height = original_page
+
+    def _keep_task_on_page(self, doc, heading):
+        """Verkettet alle Absätze und Tabellenzeilen einer Aufgabe, aber nicht die nächste Aufgabe."""
+        body = doc._element.body
+        blocks = list(body)[list(body).index(heading):-1]
+        paragraphs = []
+        for block in blocks:
+            for row in block.iter(qn('w:tr')):
+                tr_pr = row.get_or_add_trPr()
+                cant_split = tr_pr.find(qn('w:cantSplit'))
+                if cant_split is None:
+                    cant_split = OxmlElement('w:cantSplit')
+                    tr_pr.append(cant_split)
+                cant_split.set(qn('w:val'), '1')
+            paragraphs.extend(block.iter(qn('w:p')))
+
+        for paragraph_xml in paragraphs:
+            paragraph = Paragraph(paragraph_xml, doc)
+            paragraph.paragraph_format.keep_together = True
+            paragraph.paragraph_format.keep_with_next = True
+            paragraph.paragraph_format.page_break_before = False
+            p_pr = paragraph_xml.pPr
+            section_properties = p_pr.find(qn('w:sectPr'))
+            if section_properties is not None:
+                p_pr.remove(section_properties)
+            for page_break in paragraph_xml.xpath('.//w:br[@w:type="page"]'):
+                page_break.getparent().remove(page_break)
+
+        if paragraphs:
+            last_block = blocks[-1]
+            if last_block.tag == qn('w:tbl'):
+                for cell in last_block.tr_lst[-1].tc_lst:
+                    cell_paragraphs = list(cell.iter(qn('w:p')))
+                    if cell_paragraphs:
+                        Paragraph(cell_paragraphs[-1], doc).paragraph_format.keep_with_next = False
+            else:
+                Paragraph(paragraphs[-1], doc).paragraph_format.keep_with_next = False
 
     def _set_table_full_width_xml(self, table_xml_element):
         """Setzt eine Tabellenbreite auf 100 % (OOXML: w:type='pct', w:w='5000')."""

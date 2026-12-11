@@ -8,6 +8,9 @@ from pathlib import Path
 from docx import Document
 from docx.oxml import OxmlElement
 from docx.enum.section import WD_ORIENT
+from docx.enum.text import WD_BREAK
+from docx.oxml.shared import qn
+from docx.text.paragraph import Paragraph
 
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
@@ -815,6 +818,60 @@ class RegressionCoreTests(unittest.TestCase):
             self.assertGreaterEqual(len(nonempty), 2)
             self.assertTrue(any(bool(p.paragraph_format.keep_together) for p in nonempty[1:]))
 
+    def test_export_keeps_complete_tasks_with_tables_separate(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            src_path = os.path.join(tmp, 'task_tables.docx')
+            doc = Document()
+            doc.add_heading('Kategorie', level=1)
+            doc.add_heading('Aufgabe 1 Zusammenhalt', level=2)
+            first = doc.add_paragraph('Aufgabenstellung')
+            first.paragraph_format.page_break_before = True
+            first.add_run().add_break(WD_BREAK.PAGE)
+            table = doc.add_table(rows=2, cols=2)
+            table.cell(0, 0).text = 'Erste Zeile'
+            table.cell(1, 0).text = 'Zweite Zeile'
+            table.cell(0, 0).paragraphs[0].paragraph_format.keep_with_next = False
+            doc.add_paragraph('Lösung')
+            doc.save(src_path)
+
+            task = self._extract_first_task(src_path)
+            out_doc = Document()
+            self.wp.append_task_to_lek_document(out_doc, task)
+            self.wp.append_task_to_lek_document(out_doc, {'title': 'Nächste Aufgabe', 'content': ['Weiter']})
+            output_path = os.path.join(tmp, 'export.docx')
+            out_doc.save(output_path)
+            out_doc = Document(output_path)
+
+            blocks = list(out_doc._element.body)
+            next_heading = next(i for i, block in enumerate(blocks) if 'Nächste Aufgabe' in ''.join(block.itertext()))
+            task_blocks = blocks[:next_heading]
+            paragraphs = [p for block in task_blocks for p in block.iter(qn('w:p'))]
+            self.assertTrue(all(Paragraph(p, out_doc).paragraph_format.keep_together for p in paragraphs))
+            self.assertTrue(all(Paragraph(p, out_doc).paragraph_format.keep_with_next for p in paragraphs[:-1]))
+            self.assertFalse(Paragraph(paragraphs[-1], out_doc).paragraph_format.keep_with_next)
+            self.assertTrue(all(not Paragraph(p, out_doc).paragraph_format.page_break_before for p in paragraphs))
+            self.assertFalse(any(p.xpath('.//w:br[@w:type="page"]') for p in paragraphs))
+            rows = out_doc.tables[0]._tbl.tr_lst
+            self.assertTrue(all(row.trPr.find(qn('w:cantSplit')).get(qn('w:val')) == '1' for row in rows))
+
+    def test_portrait_external_table_stays_in_task_without_section_breaks(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            external_path = os.path.join(tmp, 'table.docx')
+            external = Document()
+            external.add_table(rows=2, cols=1).cell(0, 0).text = 'Externe Tabelle'
+            external.save(external_path)
+
+            out_doc = Document()
+            self.wp.append_task_to_lek_document(out_doc, {
+                'title': 'Aufgabe', 'content': ['Text'], 'external_table_path': external_path,
+            })
+            self.assertEqual(len(out_doc.sections), 1)
+            self.assertEqual(len(out_doc.tables), 1)
+            paragraphs = list(out_doc._element.body.iter(qn('w:p')))
+            self.assertTrue(all(Paragraph(p, out_doc).paragraph_format.keep_with_next for p in paragraphs[:-1]))
+            self.assertFalse(Paragraph(paragraphs[-1], out_doc).paragraph_format.keep_with_next)
+            self.assertTrue(all(row.trPr.find(qn('w:cantSplit')) is not None for row in out_doc.tables[0]._tbl.tr_lst))
+
     def test_external_table_reference_resolves_in_collection_subfolder(self):
         with tempfile.TemporaryDirectory() as tmp:
             aufgaben_dir = os.path.join(tmp, 'data', 'Aufgaben')
@@ -947,11 +1004,7 @@ class RegressionCoreTests(unittest.TestCase):
                 if any('Brutto' in str(cell.text or '') for cell in row.cells)
             ]
             self.assertEqual(len(found_rows), 1, 'Externe Tabelle wurde mehrfach eingefügt.')
-            self.assertGreaterEqual(
-                len(out_doc.sections),
-                3,
-                'Extern eingebundene Inhalte sollen auf eigener Seite/Sektion ausgegeben werden.',
-            )
+            self.assertEqual(len(out_doc.sections), 1)
 
     def test_external_document_style_conflicts_are_remapped_to_preserve_font_context(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -1039,6 +1092,11 @@ class RegressionCoreTests(unittest.TestCase):
             all_table_text = '\n'.join(cell.text for table in out_doc.tables for row in table.rows for cell in row.cells)
             self.assertIn('Spalte 1', all_table_text)
             self.assertTrue(any(section.orientation == WD_ORIENT.LANDSCAPE for section in out_doc.sections))
+            body = list(out_doc._element.body)
+            heading_index = next(i for i, block in enumerate(body) if 'Kalkulation' in ''.join(block.itertext()))
+            table_index = next(i for i, block in enumerate(body) if block.tag == qn('w:tbl'))
+            self.assertFalse(any(block.xpath('./w:pPr/w:sectPr') for block in body[heading_index:table_index]))
+            self.assertEqual(out_doc.sections[-1].orientation, WD_ORIENT.PORTRAIT)
 
     def test_create_document_writes_txt_protocol_with_task_numbers(self):
         with tempfile.TemporaryDirectory() as tmp:

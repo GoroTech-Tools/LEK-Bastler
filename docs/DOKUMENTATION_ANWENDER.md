@@ -65,7 +65,8 @@ Es bildet zusätzlich die Freigabe-Gating-Logik ab ("Weiter gesperrt", solange k
 - Die referenzierte Datei wird automatisch im lernbereichsspezifischen Unterordner der geladenen Aufgabensammlung gesucht, z. B. bei `Aufgaben_Auftragssteuerung und -koordination.docx` unter `data/Aufgaben/Auftragssteuerung und -koordination/`.
 - Der Marker selbst wird nicht in die LEK übernommen; stattdessen wird das referenzierte Dokument eingebettet.
 - Die Anwendung wählt automatisch Hoch- oder Querformat. Optional kann zusätzlich `<<tabelle_format=landscape>>`, `<<tabelle_format=portrait>>` oder `<<tabelle_format=auto>>` gesetzt werden.
-- Extern referenzierte Inhalte werden nach Möglichkeit jeweils auf einer eigenen Seite in die LEK übernommen.
+- Aufgaben einschließlich Lösungen und Tabellen werden nach Möglichkeit zusammen auf einer Seite ausgegeben. Benötigt eine externe Tabelle Querformat, gilt dieses für die gesamte Aufgabe.
+- Ist eine Aufgabe größer als eine Seite, kann sie nicht vollständig zusammengehalten werden; die erzeugte LEK sollte daher vor der Veröffentlichung geprüft werden.
 - Wenn die referenzierte Datei fehlt, wird der Export mit einer klaren Meldung blockiert.
 
 ## 5. Fehlerbehebung
