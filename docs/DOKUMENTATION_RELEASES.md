@@ -26,15 +26,16 @@ Workflow-Datei: `.github/workflows/release.yml`
 
 ![Release-Pipeline LEK-Bastler](diagramme/release_pipeline.svg)
 
-Die Pipeline-Grafik zeigt neben Build und Publishing auch die vorgelagerten Qualitätsbausteine (Regression + Release-QA).
+Pull Requests nach `main` und jeder Push auf `main` lösen automatisch einen Build aus. Wird dabei `FileVersion` in `src/build_version_info.txt` geändert, erstellt und veröffentlicht der Workflow zusätzlich automatisch ein GitHub-Release mit dem passenden `vMAJOR.MINOR.PATCH`-Tag. Ein vorhandener Release-Tag wird nicht überschrieben.
 
 Der Workflow:
 
-1. Liest Version aus `src/build_version_info.txt`
-2. Prüft Tag-Format und Versionsgleichheit
+1. Liest die Version aus `src/build_version_info.txt`
+2. Prüft bei Tag-Builds das Tag-Format und die Übereinstimmung mit `FileVersion`
 3. Führt `src/setup.ps1` und `src/build.ps1` aus
-4. Veröffentlicht Windows-EXE, Release-ZIP und Release Notes als Assets
-5. Erstellt/aktualisiert Release-Titel im Produktschema
+4. Lädt die Build-Artefakte als Workflow-Artefakte hoch
+5. Erstellt bei geänderter `FileVersion` auf `main` automatisch das Release und veröffentlicht Windows-EXE, Release-ZIP und Release Notes
+6. Behält manuelle Release-Builds über `vMAJOR.MINOR.PATCH`-Tags bei
 
 Release-Titel-Schema:
 
@@ -45,10 +46,10 @@ Release-Titel-Schema:
 1. `docs/CHANGELOG` bzw. Projektdokumentation aktualisieren
 2. Regressionstest-Suite ausführen (`tools/test_regression_core.py`)
 3. Smoke-Test gemäß `docs/RELEASE_QA_CHECKLISTE.md`
-4. Commit/Push auf `main`
-5. Tag setzen und pushen (`vX.Y.Z`)
+4. Version in `src/build_version_info.txt` erhöhen und Änderungen nach `main` pushen/mergen
 
 ## Hinweise
 
-- Release Notes werden pro Version automatisch erzeugt und als Release-Body genutzt.
+- Release Notes werden pro Version automatisch erzeugt und als Release-Body genutzt, falls noch keine Notizen für die Version vorhanden sind.
+- Ein automatisches Release wird nur bei einer Änderung der `FileVersion` ausgelöst; reine Code- oder Dokumentationsänderungen bauen automatisch, veröffentlichen aber kein Release.
 - Der Workflow ist absichtlich strikt, um Versionsdrift zwischen Tag und Binärversion zu verhindern.

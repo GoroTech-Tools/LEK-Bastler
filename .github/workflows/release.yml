@@ -2,8 +2,13 @@ name: Release
 
 on:
   push:
+    branches:
+      - main
     tags:
       - "v*"
+  pull_request:
+    branches:
+      - main
   workflow_dispatch:
 
 permissions:
@@ -16,15 +21,24 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Setup Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.13"
 
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
       - name: Derive version
         id: set_version
         shell: pwsh
+        env:
+          BASE_SHA: ${{ github.event.before }}
         run: |
           $filePath = "src/build_version_info.txt"
           $content = Get-Content $filePath -Raw
@@ -37,20 +51,50 @@ jobs:
             exit 1
           }
 
-          if ("${{ github.ref }}".StartsWith("refs/tags/")) {
-            $version = "${{ github.ref_name }}".TrimStart('v')
+          if ($fileVersion -notmatch '^\d+\.\d+\.\d+$') {
+            Write-Error "Ungültige FileVersion '$fileVersion'. Erwartet: MAJOR.MINOR.PATCH"
+            exit 1
+          }
+
+          if ($env:GITHUB_REF.StartsWith("refs/tags/")) {
+            $version = $env:GITHUB_REF_NAME.TrimStart('v')
           }
           else {
             $version = $fileVersion
           }
 
+          $releaseTag = "v$version"
+          $shouldRelease = $false
+
+          if ($env:GITHUB_REF.StartsWith("refs/tags/")) {
+            $releaseTag = $env:GITHUB_REF_NAME
+            $shouldRelease = $true
+          }
+          elseif ($env:GITHUB_EVENT_NAME -eq 'push' -and $env:GITHUB_REF -eq 'refs/heads/main') {
+            $previousVersion = ''
+            if ($env:BASE_SHA -and $env:BASE_SHA -notmatch '^0+$') {
+              $previousContent = (git show "$($env:BASE_SHA):$filePath") -join "`n"
+              if ($LASTEXITCODE -ne 0) {
+                Write-Error "Vorherige Versionsdatei konnte nicht aus $($env:BASE_SHA) gelesen werden."
+                exit 1
+              }
+              if ($previousContent -match "StringStruct\('FileVersion',\s*'([^']+)'\)") {
+                $previousVersion = $matches[1]
+              }
+            }
+
+            $shouldRelease = $previousVersion -ne $fileVersion
+          }
+
           "version=$version" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+          "release_tag=$releaseTag" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+          "should_release=$($shouldRelease.ToString().ToLowerInvariant())" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
 
       - name: Guard tag matches file version
         if: startsWith(github.ref, 'refs/tags/')
         shell: pwsh
         run: |
-          $tagName = "${{ github.ref_name }}"
+          $tagName = $env:GITHUB_REF_NAME
           if ($tagName -notmatch '^v\d+\.\d+\.\d+$') {
             Write-Error "Ungültiges Tag-Format '$tagName'. Erwartet: vMAJOR.MINOR.PATCH"
             exit 1
@@ -71,6 +115,18 @@ jobs:
           }
 
           Write-Host "Version guard passed: $tagVersion"
+
+      - name: Guard automatic release tag is unused
+        if: steps.set_version.outputs.should_release == 'true' && github.ref == 'refs/heads/main'
+        shell: pwsh
+        env:
+          RELEASE_TAG: ${{ steps.set_version.outputs.release_tag }}
+        run: |
+          $existingTag = git tag --list $env:RELEASE_TAG
+          if ($existingTag) {
+            Write-Error "Release-Tag '$env:RELEASE_TAG' existiert bereits. Bitte die FileVersion erhöhen."
+            exit 1
+          }
 
       - name: Setup project environment
         shell: pwsh
@@ -104,11 +160,12 @@ jobs:
             release/RELEASE_NOTES_v${{ steps.set_version.outputs.version }}.md
 
       - name: Publish GitHub release
-        if: startsWith(github.ref, 'refs/tags/')
+        if: steps.set_version.outputs.should_release == 'true'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ github.ref_name }}
-          name: LEK-Bastler ${{ github.ref_name }}
+          tag_name: ${{ steps.set_version.outputs.release_tag }}
+          target_commitish: ${{ github.sha }}
+          name: LEK-Bastler ${{ steps.set_version.outputs.release_tag }}
           body_path: release/RELEASE_NOTES_v${{ steps.set_version.outputs.version }}.md
           generate_release_notes: false
           files: |
@@ -117,7 +174,7 @@ jobs:
             release/RELEASE_NOTES_v${{ steps.set_version.outputs.version }}.md
 
       - name: Guardrail - normalize release titles
-        if: startsWith(github.ref, 'refs/tags/')
+        if: steps.set_version.outputs.should_release == 'true'
         shell: pwsh
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
