@@ -849,7 +849,8 @@ class RegressionCoreTests(unittest.TestCase):
             self.assertTrue(all(Paragraph(p, out_doc).paragraph_format.keep_together for p in paragraphs))
             self.assertTrue(all(Paragraph(p, out_doc).paragraph_format.keep_with_next for p in paragraphs[:-1]))
             self.assertFalse(Paragraph(paragraphs[-1], out_doc).paragraph_format.keep_with_next)
-            self.assertTrue(all(not Paragraph(p, out_doc).paragraph_format.page_break_before for p in paragraphs))
+            self.assertTrue(Paragraph(paragraphs[0], out_doc).paragraph_format.page_break_before)
+            self.assertTrue(all(not Paragraph(p, out_doc).paragraph_format.page_break_before for p in paragraphs[1:]))
             self.assertFalse(any(p.xpath('.//w:br[@w:type="page"]') for p in paragraphs))
             rows = out_doc.tables[0]._tbl.tr_lst
             self.assertTrue(all(row.trPr.find(qn('w:cantSplit')).get(qn('w:val')) == '1' for row in rows))

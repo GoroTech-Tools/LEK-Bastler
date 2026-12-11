@@ -3209,6 +3209,7 @@ class WordProcessor:
                 page_break.getparent().remove(page_break)
 
         if paragraphs:
+            Paragraph(heading, doc).paragraph_format.page_break_before = True
             last_block = blocks[-1]
             if last_block.tag == qn('w:tbl'):
                 for cell in last_block.tr_lst[-1].tc_lst:
