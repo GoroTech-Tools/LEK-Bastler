@@ -51,5 +51,6 @@ Release-Titel-Schema:
 ## Hinweise
 
 - Release Notes werden pro Version automatisch erzeugt und als Release-Body genutzt, falls noch keine Notizen für die Version vorhanden sind.
+- Der Workflow ergänzt vorhandene und automatisch erzeugte Release Notes um einen direkten Download-Link zum Release-ZIP.
 - Ein automatisches Release wird nur bei einer Änderung der `FileVersion` ausgelöst; reine Code- oder Dokumentationsänderungen bauen automatisch, veröffentlichen aber kein Release.
 - Der Workflow ist absichtlich strikt, um Versionsdrift zwischen Tag und Binärversion zu verhindern.
