@@ -114,6 +114,28 @@ Für jeden Build/Release wird zusätzlich eine Notes-Datei erzeugt:
 
 Sie dient als Basistext für den GitHub-Release-Eintrag.
 
+## 💌 Einladung zum Testen
+
+Der folgende Text kann direkt an Kolleginnen und Kollegen weitergeleitet werden:
+
+> **Betreff: Lust, den LEK-Bastler auszuprobieren?**
+>
+> Liebe Kolleginnen und Kollegen,
+>
+> Lernerfolgskontrollen aus vorhandenen Aufgaben zusammenstellen – dabei soll der LEK-Bastler helfen. Er liest Aufgabensammlungen aus Word ein, lässt euch Aufgaben sichten und auswählen und erstellt daraus eine LEK als Word-Dokument. Tabellen, Listen und Formatierungen sollen dabei erhalten bleiben.
+>
+> Habt ihr 5–10 Minuten Zeit, das Werkzeug mit einer eigenen Aufgabensammlung zu testen? Ihr braucht einen Windows-Rechner, aber keine Python-Installation:
+>
+> 1. Das [aktuelle Windows-Release](https://github.com/GoroTech-Tools/LEK-Bastler/releases/latest) herunterladen, das ZIP-Archiv entpacken und die EXE starten.
+> 2. Eine Word-Aufgabensammlung laden, Aufgaben auswählen und freigeben, optional die Vorschau ansehen und die LEK exportieren.
+> 3. Das Ergebnis in Word öffnen und insbesondere Seitenumbrüche prüfen; bei Bedarf könnt ihr es dort nachbearbeiten.
+>
+> Die [Kurzcheckliste für den Anwendertest](https://github.com/GoroTech-Tools/LEK-Bastler/blob/main/docs/ANWENDERPRUEFUNG_KURZCHECKLISTE.md) begleitet euch Schritt für Schritt.
+>
+> Was hat gut funktioniert? Wo war etwas unklar oder fehlerhaft? Und welche Verbesserung wäre euch am wichtigsten? Ich freue mich über eure Rückmeldung – auch ein kurzer Eindruck hilft uns weiter.
+>
+> Vielen Dank fürs Ausprobieren!
+
 ## ✅ Qualitätssicherung
 
 - Automatisierte Regressionstests: `tools/test_regression_core.py`
