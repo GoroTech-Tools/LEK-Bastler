@@ -12,6 +12,13 @@ Alle relevanten Änderungen an diesem Projekt werden hier dokumentiert.
 
 - Keine Änderungen dokumentiert.
 
+## [3.8.0] - 2026-12-12
+
+### Changed
+
+- Programmversion auf 3.8.0 angehoben.
+- Automatisiertes Build- und Release-Verfahren fuer GitHub Releases aktualisiert.
+
 ## [3.7.9] - 2026-12-11
 
 ### Changed
