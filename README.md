@@ -6,6 +6,8 @@ Der fachliche Schwerpunkt liegt auf der schnellen Erstellung von Lernerfolgskont
 
 Der aktuelle Versionsstand wird über `src/build_version_info.txt` und die GitHub-Releases gepflegt.
 
+**[Aktuelles Release herunterladen](https://github.com/GoroTech-Tools/LEK-Bastler/releases/latest)**
+
 ## ✨ Hauptfunktionen
 
 - **Intelligente Aufgaben-Extraktion**: Erkennt "Überschrift 1" formatierte Aufgaben automatisch
@@ -21,7 +23,7 @@ Der aktuelle Versionsstand wird über `src/build_version_info.txt` und die GitHu
 
 ### Option 1: Windows-Release (Empfohlen)
 
-1. Laden Sie `LEK-Bastler_<Version>.zip` herunter
+1. Laden Sie `LEK-Bastler_<Version>.zip` vom [aktuellen Release](https://github.com/GoroTech-Tools/LEK-Bastler/releases/latest) herunter
 2. Entpacken Sie das Archiv
 3. Führen Sie `LEK-Bastler_<Version>.exe` aus
 

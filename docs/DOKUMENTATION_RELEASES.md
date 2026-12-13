@@ -57,6 +57,8 @@ Release-Titel-Schema:
 - Die Release Notes enthalten einen Abschnitt `Download` mit einem direkten Link zum versionierten ZIP im GitHub Release.
 - Ein automatisches Release wird nur bei einer Änderung der `FileVersion` ausgelöst; reine Code- oder Dokumentationsänderungen bauen automatisch, veröffentlichen aber kein Release.
 - Veröffentlichte Releases werden ausdrücklich als aktuellstes Release markiert, auch beim Neustart mit `v1.0`.
+- Die Reihenfolge der GitHub-Release-Liste lässt sich im Workflow nicht festlegen; das als aktuell markierte
+  Release ist direkt über [releases/latest](https://github.com/GoroTech-Tools/LEK-Bastler/releases/latest) erreichbar.
 - Die Daten unter `data/` werden in die EXE eingebettet und im ZIP ausgeliefert, mit Ausnahme der für
   Lösungen ungeeigneten `data/Aufgaben/Personalwirtschaft/Lohnsteuer_2026_West_monatlich.xlsx`.
   Die Lösungsfassungen sind öffentlich. Vor einem Release Inhalt und Weitergabe fachlich prüfen.
