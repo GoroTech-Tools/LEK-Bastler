@@ -33,9 +33,10 @@ Der Workflow:
 1. Liest die Version aus `src/build_version_info.txt`
 2. Prüft bei Tag-Builds das Tag-Format und die Übereinstimmung mit `FileVersion`
 3. Führt `src/setup.ps1` und `src/build.ps1` aus
-4. Lädt die Build-Artefakte als Workflow-Artefakte hoch
-5. Erstellt bei geänderter `FileVersion` auf `main` automatisch das Release und veröffentlicht Windows-EXE, Release-ZIP und Release Notes
-6. Behält manuelle Release-Builds über `vMAJOR.MINOR.PATCH`-Tags bei
+4. Führt Regressionstests aus und prüft nach dem Build alle Lösungsdateien bytegenau in EXE und Release-ZIP
+5. Lädt die Build-Artefakte als Workflow-Artefakte hoch
+6. Erstellt bei geänderter `FileVersion` auf `main` automatisch das Release und veröffentlicht Windows-EXE, Release-ZIP und Release Notes
+7. Behält manuelle Release-Builds über `vMAJOR.MINOR.PATCH`-Tags bei
 
 Release-Titel-Schema:
 
@@ -53,4 +54,6 @@ Release-Titel-Schema:
 - Release Notes werden pro Version automatisch erzeugt und als Release-Body genutzt, falls noch keine Notizen für die Version vorhanden sind.
 - Die Release Notes enthalten einen Abschnitt `Download` mit einem direkten Link zum versionierten ZIP im GitHub Release.
 - Ein automatisches Release wird nur bei einer Änderung der `FileVersion` ausgelöst; reine Code- oder Dokumentationsänderungen bauen automatisch, veröffentlichen aber kein Release.
+- Das gesamte Verzeichnis `data/` wird in die EXE eingebettet und grundsätzlich im ZIP ausgeliefert;
+  die Lösungsfassung ist daher öffentlich. Vor einem Release Inhalt und Weitergabe fachlich prüfen.
 - Der Workflow ist absichtlich strikt, um Versionsdrift zwischen Tag und Binärversion zu verhindern.

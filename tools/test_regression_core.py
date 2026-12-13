@@ -1,4 +1,5 @@
 import os
+import shutil
 import sys
 import tempfile
 import unittest
@@ -95,6 +96,107 @@ class RegressionCoreTests(unittest.TestCase):
             self.assertTrue(delta.get('is_structured'))
             missing = set(delta.get('missing_optional_sections') or [])
             self.assertTrue({'Intro/Einleitung', 'Hinweis', 'Punkte'}.issubset(missing))
+
+    def test_preview_includes_nested_tables_and_content_controls_in_order(self):
+        doc = Document()
+        table = doc.add_table(rows=0, cols=2)
+        for key, value in [
+            ('ID', '1.0'),
+            ('Titel', 'Vorschau'),
+            ('Aufgabenstellung (Pflicht)', 'Aufgabe'),
+            ('Lösungsmöglichkeit/Hinweis (optional)', 'Vorher'),
+        ]:
+            row = table.add_row()
+            row.cells[0].text = key
+            row.cells[1].text = value
+        hint = table.rows[-1].cells[1]
+        nested = hint.add_table(rows=1, cols=1)
+        nested.cell(0, 0).text = 'Verschachtelt'
+        paragraph = hint.add_paragraph('Nachher ')
+        sdt = OxmlElement('w:sdt')
+        content = OxmlElement('w:sdtContent')
+        run = OxmlElement('w:r')
+        text = OxmlElement('w:t')
+        text.text = 'Steuerelement'
+        run.append(text)
+        content.append(run)
+        sdt.append(content)
+        paragraph._p.append(sdt)
+        paragraph.add_run().add_break()
+        paragraph.add_run('Nächste Zeile')
+
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, 'nested_preview.docx')
+            doc.save(path)
+            task = self._extract_first_task(path)
+            lines = self.wp.build_task_flow_preview_lines(task)
+            self.assertEqual(
+                lines[lines.index('Hinweis:') + 1:],
+                ['Vorher', 'Verschachtelt', 'Nachher Steuerelement', 'Nächste Zeile'],
+            )
+            self.assertNotIn('Hinweis', self.wp.analyze_task_flow_preview_delta(task)['missing_optional_sections'])
+
+    def test_shipped_solution_can_be_exported_separately_from_tasks(self):
+        data = Path(ROOT) / 'data'
+        collection = data / 'Aufgaben' / 'Auftragssteuerung und -koordination' / 'Aufgaben_Auftragssteuerung und -koordination.docx'
+        solution = data / 'Lösungen' / 'Lösungen_Auftragssteuerung und -koordination.docx'
+        tasks = self.wp.extract_tasks(str(collection))
+        solutions = self.wp.extract_tasks(str(solution))
+        self.assertEqual([task['id'] for task in tasks], [task['id'] for task in solutions])
+        self.assertTrue(tasks)
+        answer = 'Welche Vorteile bietet die Produktlinie'
+        self.assertNotIn(answer, '\n'.join(self.wp.build_task_flow_preview_lines(tasks[0])))
+        self.assertIn(answer, '\n'.join(self.wp.build_task_flow_preview_lines(solutions[0])))
+        self.assertNotIn('Hinweis', self.wp.analyze_task_flow_preview_delta(solutions[0])['missing_optional_sections'])
+
+        with tempfile.TemporaryDirectory() as tmp:
+            for name, task in [('aufgabe', tasks[0]), ('loesung', solutions[0])]:
+                output = os.path.join(tmp, name + '.docx')
+                self.wp.create_document_from_tasks([task], output, lek_theme='Test')
+                text = ''.join(Document(output)._element.xpath('//w:t/text()'))
+                if name == 'aufgabe':
+                    self.assertNotIn(answer, text)
+                else:
+                    self.assertIn(answer, text)
+
+    def test_shipped_personalwirtschaft_reference_is_exported(self):
+        source = Path(ROOT) / 'data' / 'Aufgaben' / 'Personalwirtschaft' / 'Aufgaben_Personalwirtschaft.docx'
+        tasks = self.wp.extract_tasks(str(source))
+        task = next(task for task in tasks if task['external_table_reference'] == 'Entgeltabrechnung.docx')
+        self.assertFalse(task['external_table_missing'])
+        with tempfile.TemporaryDirectory() as tmp:
+            output = os.path.join(tmp, 'personalwirtschaft.docx')
+            self.wp.create_document_from_tasks([task], output, lek_theme='Test')
+            text = ''.join(Document(output)._element.xpath('//w:t/text()'))
+            self.assertIn('sozialversicherungspflichtiges Bruttoentgelt', text)
+
+    def test_personalwirtschaft_solution_and_external_reference(self):
+        data = Path(ROOT) / 'data'
+        source = data / 'Aufgaben' / 'Personalwirtschaft' / 'Aufgaben_Personalwirtschaft.docx'
+        solution = data / 'Lösungen' / 'Lösungen_Personalwirtschaft.docx'
+        tasks = self.wp.extract_tasks(str(source))
+        solutions = self.wp.extract_tasks(str(solution))
+        self.assertEqual([task['id'] for task in tasks], [task['id'] for task in solutions])
+        self.assertNotIn('☒', '\n'.join(self.wp.build_task_flow_preview_lines(tasks[0])))
+        self.assertIn('☒', '\n'.join(self.wp.build_task_flow_preview_lines(solutions[0])))
+
+        with tempfile.TemporaryDirectory() as tmp:
+            output = os.path.join(tmp, 'solution.docx')
+            self.wp.create_document_from_tasks([solutions[0]], output, lek_theme='Test')
+            self.assertIn('☒', ''.join(Document(output)._element.xpath('//w:t/text()')))
+
+            solution_copy = Path(tmp) / solution.name
+            shutil.copyfile(solution, solution_copy)
+            task = next(t for t in self.wp.extract_tasks(str(solution_copy)) if t['id'] == '37.0')
+            self.assertTrue(task['external_table_missing'])
+            shutil.copyfile(data / 'Aufgaben' / 'Personalwirtschaft' / 'Entgeltabrechnung.docx',
+                            Path(tmp) / 'Entgeltabrechnung.docx')
+            task = next(t for t in self.wp.extract_tasks(str(solution_copy)) if t['id'] == '37.0')
+            self.assertFalse(task['external_table_missing'])
+            self.wp.create_document_from_tasks([task], output, lek_theme='Test')
+            text = ''.join(Document(output)._element.xpath('//w:t/text()'))
+            self.assertIn('sozialversicherungspflichtiges Bruttoentgelt', text)
+            self.assertIn('Überweisungsbetrag =', text)
 
     def test_missing_category_warning_and_block_rule(self):
         with tempfile.TemporaryDirectory() as tmp:

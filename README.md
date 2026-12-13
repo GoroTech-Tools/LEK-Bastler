@@ -75,13 +75,22 @@ LEK-Bastler/
 │   ├── REQUIREMENTS.txt
 │   └── LIZENZ.txt
 ├── data/
-│   ├── Aufgaben/           # Quell-Word-Dokumente mit Aufgabensammlungen
+│   ├── Aufgaben/           # Aufgabensammlungen und referenzierte Tabellen
+│   ├── Lösungen/           # Separate Lösungsfassungen für Lehrkräfte
 │   ├── Vorlagen/           # LEK-Vorlagen für verschiedene Themen
+│   ├── config/             # Importregeln und Eingabehilfen
 │   └── LEKs/               # Exportierte Lernerfolgskontroll-Dokumente
 └── docs/                  # Aktuelle Projektdokumentation
 ```
 
 **Team-Konvention (Stand: 2026-06-06):** Dateien unter `data/Aufgaben/*.docx` dürfen bis auf Weiteres grundsätzlich mitcommitted werden.
+
+Für Auftragssteuerung und -koordination sowie Personalwirtschaft liegen separate Lösungsfassungen in `data/Lösungen/`.
+Für einen Lösungsexport diese Datei gesondert laden und dieselben Aufgaben anhand des LEK-Protokolls auswählen;
+eine automatische Zuordnung oder ein gemeinsamer Export erfolgen nicht. Antworten im Feld
+„Lösungsmöglichkeit/Hinweis“ werden mitexportiert. Aufgaben- und Lösungsexport vor Weitergabe getrennt prüfen
+und eindeutig benennen. Lösungen sind im Repository sowie in EXE und Release-ZIP enthalten und damit öffentlich zugänglich.
+Weitere Hinweise und die Einordnung aller Daten stehen in `docs/DOKUMENTATION_ANWENDER.md`.
 
 ## 📝 Änderungsverlauf
 
@@ -106,6 +115,7 @@ Der konsolidierte Änderungsverlauf wird zentral in `docs/CHANGELOG.md` gepflegt
 - Build-Trigger: Pull Requests nach `main` und jeder Push auf `main`
 - Release-Trigger: Änderung von `FileVersion` auf `main` oder Push eines Tags im Format `v*` (z. B. `v3.6.2`)
 - Guard: Tag-Version muss exakt zur `FileVersion` aus `src/build_version_info.txt` passen
+- Prüfungen: Regressionstests sowie Abgleich aller Lösungsdateien in EXE und ZIP mit den Repository-Dateien
 - Ergebnis: Automatischer Build via `src/setup.ps1` + `src/build.ps1`; Releases veröffentlichen Windows-EXE, Release-ZIP und Release Notes als Assets mit dem Titel-Schema `LEK-Bastler v...`
 
 Für jeden Build/Release wird zusätzlich eine Notes-Datei erzeugt:

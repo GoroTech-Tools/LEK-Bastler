@@ -14,7 +14,7 @@ Kernfunktionen:
 - Erhaltung von Struktur und Formatierungen (inkl. Tabellen und Inhaltssteuerelemente)
 - Automatische Ablage im Verzeichnis `data/LEKs/`
 
-Aktueller Versionsstand: **3.8.3** (aus `src/build_version_info.txt`).
+Aktueller Versionsstand: **3.8.4** (aus `src/build_version_info.txt`).
 
 ## 2. Projektstruktur (aktuell)
 
@@ -33,7 +33,9 @@ LEK-Bastler/
 │   └── LIZENZ.txt
 ├── data/
 │   ├── Aufgaben/
+│   ├── Lösungen/
 │   ├── Vorlagen/
+│   ├── config/
 │   └── LEKs/
 ├── docs/                          # Aktuelle konsolidierte Dokumentation
 │   ├── DOKUMENTATION_PROJEKT.md
@@ -101,8 +103,10 @@ Beispiel für aktuelle Version:
 
 - EXE
 - `data/Aufgaben/`
+- `data/Lösungen/` (öffentlich mit ausgelieferte Lösungsfassungen)
 - `docs/`
 - `data/Vorlagen/`
+- `data/config/`
 - `data/LEKs/` (inkl. Platzhalterdatei)
 - `README.md`
 - `LIZENZ.txt` (aus `src/LIZENZ.txt`)
@@ -128,6 +132,7 @@ Empfohlene Mindestprüfungen:
 4. Release-ZIP-Inhalt vollständig
 5. Testexport mit einer Datei aus `data/Aufgaben/`
 6. Icon-Prüfung (EXE + Fenstertitel)
+7. Aufgaben- und Lösungsfassung separat exportieren und anhand des Aufgabenprotokolls vergleichen
 
 Automatisierte Regression:
 

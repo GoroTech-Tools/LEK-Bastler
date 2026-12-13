@@ -133,10 +133,47 @@ jobs:
         run: |
           ./src/setup.ps1
 
+      - name: Run regression tests
+        shell: pwsh
+        run: |
+          ./.venv/Scripts/python.exe tools/test_regression_core.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
       - name: Build release package
         shell: pwsh
         run: |
           ./src/build.ps1
+
+      - name: Verify solutions in release artifacts
+        shell: pwsh
+        env:
+          VERSION: ${{ steps.set_version.outputs.version }}
+          PYTHONUTF8: "1"
+        run: |
+          @'
+          import os
+          from pathlib import Path
+          from zipfile import ZipFile
+          from PyInstaller.archive.readers import CArchiveReader
+
+          version = os.environ["VERSION"]
+          solutions = sorted(Path("data/Lösungen").glob("*.docx"))
+          if not solutions:
+              raise SystemExit("Keine Lösungsdateien in data/Lösungen gefunden.")
+          exe = Path("dist") / f"LEK-Bastler_{version}" / f"LEK-Bastler_{version}.exe"
+          archive = CArchiveReader(str(exe))
+          entries = {name.replace("\\", "/"): name for name in archive.toc}
+          with ZipFile(Path("release") / f"LEK-Bastler_{version}.zip") as package:
+              for solution in solutions:
+                  relative = solution.as_posix()
+                  expected = solution.read_bytes()
+                  if relative not in entries or archive.extract(entries[relative]) != expected:
+                      raise SystemExit(f"Lösungsdatei fehlt oder weicht in der EXE ab: {relative}")
+                  if relative not in package.namelist() or package.read(relative) != expected:
+                      raise SystemExit(f"Lösungsdatei fehlt oder weicht im ZIP ab: {relative}")
+          print(f"{len(solutions)} Lösungsdatei(en) in EXE und ZIP geprüft.")
+          '@ | ./.venv/Scripts/python.exe -
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Ensure release notes file
         shell: pwsh

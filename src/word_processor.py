@@ -3192,15 +3192,18 @@ class WordProcessor:
         if cell is None:
             return lines
 
-        for paragraph in cell.paragraphs:
-            text = str(paragraph.text or '').strip()
-            if text:
-                lines.append(text)
-
-        if not lines:
-            raw = str(cell.text or '').strip()
-            if raw:
-                lines = [line.strip() for line in raw.splitlines() if line.strip()]
+        for paragraph in cell._tc.xpath('.//w:p'):
+            parts = []
+            for node in paragraph.xpath('.//w:t | .//w:br | .//w:cr | .//w:tab'):
+                if node.xpath('ancestor::w:p[1]')[0] is not paragraph:
+                    continue
+                if node.tag == qn('w:t'):
+                    parts.append(node.text or '')
+                elif node.tag in (qn('w:br'), qn('w:cr')):
+                    parts.append('\n')
+                elif node.tag == qn('w:tab'):
+                    parts.append('\t')
+            lines.extend(line.strip() for line in ''.join(parts).splitlines() if line.strip())
 
         return [line for line in lines if not self._parse_external_table_reference_line(line)]
 

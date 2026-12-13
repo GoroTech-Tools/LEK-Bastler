@@ -2,15 +2,20 @@
 
 Alle relevanten Änderungen an diesem Projekt werden hier dokumentiert.
 
-## [Unreleased]
+## [3.8.4] - 2026-12-13
 
 ### Added
 
-- Keine neuen Funktionen dokumentiert.
+- Separate Lösungsfassungen für Auftragssteuerung und -koordination und Personalwirtschaft im Aufgaben-, Export-
+  und Releaseablauf dokumentiert.
 
 ### Changed
 
-- Release- und Prüfststand auf Version 3.8.3 aktualisiert.
+- Release-Workflow führt Regressionstests aus und prüft die Lösungsdateien in EXE und ZIP.
+
+### Fixed
+
+- Vorschau und Prüfung optionaler Abschnitte berücksichtigen Text in verschachtelten Tabellen und Inhaltssteuerelementen.
 
 ## [3.8.3] - 2026-12-13
 

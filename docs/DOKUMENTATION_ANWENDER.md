@@ -16,7 +16,7 @@ Mit dem LEK-Bastler erstellen Sie aus vorbereiteten Aufgaben-Worddateien schnell
 1. Python-Umgebung vorbereiten
 2. Anwendung starten über `src/main.py`
 
-Hinweis zum aktuellen Stand: Version **3.7.8**.
+Hinweis zum aktuellen Stand: Version **3.8.4**.
 
 ## 3. Typischer Ablauf
 
@@ -29,6 +29,30 @@ Hinweis zum aktuellen Stand: Version **3.7.8**.
 7. Automatisch erzeugte Protokolldatei (`.txt`) neben der LEK prüfen (enthält verwendete Aufgabennummern)
 
 Die vorgeschlagenen Dateinamen werden automatisch erzeugt und können bei Bedarf geändert werden.
+
+### Separate Lösung erstellen
+
+Für Auftragssteuerung und -koordination und für Personalwirtschaft liegt jeweils eine separate Lösungsfassung
+unter `data/Lösungen/`. Die zugehörigen Aufgaben- und Lösungsdateien enthalten derzeit dieselben Aufgaben-IDs
+(17 bzw. 36); die Lösungsfassungen ergänzen Antworten im Feld „Lösungsmöglichkeit/Hinweis“.
+
+1. Zunächst die LEK aus der passenden Datei unter `data/Aufgaben/` exportieren.
+2. Die `.txt`-Protokolldatei mit den verwendeten Aufgabennummern aufbewahren.
+3. Über **Datei wählen & laden...** zur Lösungsdatei unter `data/Lösungen/` wechseln.
+4. Dieselben Aufgaben anhand des Protokolls auswählen und freigeben. Aufgabenfamilien werden wie beim LEK-Export gemeinsam behandelt.
+5. Vorschau und Export als separate, eindeutig benannte Lösungsdatei erstellen; die LEK nicht überschreiben.
+6. Nummern und Inhalte beider Exporte in Word fachlich vergleichen. Insbesondere Markierungen und Formatierungen
+   richtiger Antworten prüfen: Die Textvorschau zeigt keine Farben oder sonstigen visuellen Hervorhebungen.
+
+Es gibt keine automatische Zuordnung, Synchronisierung oder gleichzeitige Erstellung von Aufgaben und Lösungen.
+Änderungen an einer Datei müssen deshalb gegebenenfalls in der anderen nachgeführt werden. Antworten im
+Hinweisfeld werden auch in eine LEK übernommen, wenn versehentlich die Lösungsdatei geladen wird.
+Die Lösungsdatei ist im Repository sowie in EXE und Release-ZIP enthalten und daher nicht vertraulich.
+
+**Personalwirtschaft, Aufgabe 37:** Die Lösungsfassung verweist auf `Entgeltabrechnung.docx`. Kopieren Sie für
+den Lösungsexport diese Datei aus `data/Aufgaben/Personalwirtschaft/` nach `data/Lösungen/` und laden Sie die
+Lösungsfassung danach erneut. Die Anlage ist eine unausgefüllte Tabelle; die Lösungshinweise stehen im
+Aufgabenblock und sind fachlich zu prüfen. Ohne die Kopie wird der Export wegen der fehlenden Anlage blockiert.
 
 ## 3a. Visualisierter Ablauf
 
@@ -96,15 +120,20 @@ Es bildet zusätzlich die Freigabe-Gating-Logik ab ("Weiter gesperrt", solange k
 
 ## 6. Datenablage
 
-- Eingaben: `data/Aufgaben/`
-- Vorlagen: `data/Vorlagen/`
+- Aufgabensammlungen: `data/Aufgaben/` (Auftragssteuerung und -koordination, Marketing, Personalwirtschaft)
+- Zusätzliche Tabellen in `data/Aufgaben/Personalwirtschaft/`: `Entgeltabrechnung.docx` wird von einer Aufgabe referenziert;
+  `Personalbedarfsplanung.docx` ist eine weitere Tabelle, keine eigenständige Aufgabensammlung.
+- Separate Lösungsfassungen: `data/Lösungen/` (Auftragssteuerung und -koordination, Personalwirtschaft)
+- Vorlagen: `data/Vorlagen/` (Aufgabenmuster und LEK-Vorlage)
+- Konfiguration: `data/config/` (Importregeln und Eingabehilfen)
 - Ausgaben: `data/LEKs/`
 - Fachdokumente: `docs/`
 
 ## 7. Verteilungsüberblick
 
 - Standardauslieferung: `release/LEK-Bastler_<Version>.zip`
-- Inhalt: EXE + benötigte Ordner (`data/Aufgaben`, `data/Vorlagen`, `data/LEKs`, `docs`) + `README.md` + `LIZENZ.txt`
+- Inhalt: EXE, Datenordner (`data/Aufgaben`, `data/Lösungen`, `data/Vorlagen`, `data/config`, `data/LEKs`),
+  `docs`, `README.md` und `LIZENZ.txt`. Die Lösungsdateien sind auch in der EXE eingebettet.
 
 ## 8. Qualitätssicherung (Kurzüberblick)
 

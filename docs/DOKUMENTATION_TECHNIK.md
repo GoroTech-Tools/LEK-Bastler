@@ -8,7 +8,7 @@
 - Selektion: `src/task_selector.py`
 - Anwendungssymbol: `src/app_icon.ico`
 
-Aktueller Versionsstand: **3.7.8**.
+Aktueller Versionsstand: **3.8.4**.
 
 ## 2. Build-Konfiguration
 
@@ -60,6 +60,10 @@ Zusätzlich werden die ImportSession-/Wizard-Kopplung sowie der Regressionseinst
   - Aufgabenstellung
   - Hinweis (optional)
   - Punkte (optional)
+- Die Textvorschau liest auch Absätze in verschachtelten Tabellen und Inhaltssteuerelementen; visuelle
+  Hervorhebungen wie Farben sind nur im Word-Export prüfbar.
+- Lösungsdateien sind eigenständige strukturierte Quellen. Der Import ordnet sie nicht automatisch einer
+  Aufgabensammlung zu; das Hinweisfeld wird wie bei Aufgaben in Vorschau und Export übernommen.
 - Die Schritt-3-`Gesamtausgabe prüfen`-Vorschau in `src/main.py` nutzt dieselbe zentrale Fließtext-Logik wie der Exportpfad in `src/word_processor.py`.
 - Ein zusätzlicher Delta-Check markiert fehlende optionale Blöcke transparent, ohne den Exportinhalt künstlich zu verändern.
 - Der Exportpfad `create_document_from_tasks(...)` erzeugt nach dem Speichern zusätzlich über `_write_lek_export_protocol(...)` eine gleichnamige `.txt`-Datei mit Aufgabennummernliste.
@@ -79,6 +83,9 @@ Technische Umsetzung der Gruppenlogik:
 - Die Marker werden aus `task['content']` entfernt und als Metadaten (`external_table_reference`, `external_table_path`, `external_table_orientation`) an der Aufgabe gespeichert.
 - Beim Export wird das externe Dokument geladen, seine Orientierung heuristisch ermittelt (oder per Override erzwungen) und über neue Word-Sektionen in Hoch- bzw. Querformat eingebettet.
 - Fehlende Referenzen erzeugen eine Diagnosewarnung und blockieren – sofern konfiguriert – den Export in `src/main.py`.
+- Die Personalwirtschaft-Lösungsfassung referenziert `Entgeltabrechnung.docx`, die nur neben der
+  Aufgabensammlung liegt. Für ihren Export muss die Anlage nach `data/Lösungen/` kopiert werden;
+  eine automatische Suche im Aufgabenordner findet nicht statt.
 
 ## 4b. Regelwerk und Konfiguration (Sprint 2)
 
@@ -148,6 +155,8 @@ Standardverhalten (`auto`) bleibt kompatibel:
     Titel-Fallback, Difficulty-Blockade, Teilfreigabe).
   - Zusätzlich abgesichert: gruppierte Freigabe und gruppiertes Entfernen für Haupt-/Unteraufgaben.
   - Zusätzlich abgesichert: lernbereichsspezifische Auflösung externer Tabellenreferenzen und Querformat-Übernahme beim Export.
+  - Zusätzlich abgesichert: Textvorschau verschachtelter Tabellen und Inhaltssteuerelemente sowie separater
+    Import und Export der mitgelieferten Aufgaben- und Lösungsfassung.
 - Testfallmatrix: `memos/MEMO_REGRESSIONSTEST_MATRIX.md`
 - Release-QA-Checkliste: `docs/RELEASE_QA_CHECKLISTE.md`
 
@@ -160,7 +169,8 @@ Empfohlener lokaler Testlauf vor Release:
 ## 5. Konventionen
 
 - Source-Dateien liegen unter `src/`
-- Laufzeitdaten (`data/Aufgaben`, `data/Vorlagen`, `data/LEKs`) liegen unter `data/`
+- Laufzeitdaten (`data/Aufgaben`, `data/Lösungen`, `data/Vorlagen`, `data/config`, `data/LEKs`) liegen unter `data/`.
+  Die Lösungsdateien werden wie die übrigen Daten sowohl in die EXE eingebettet als auch im ZIP mitgeliefert.
 - Build-Artefakte liegen unter `dist/` und `release/`
 - Anwenderdoku und technische Doku liegen unter `docs/`
 

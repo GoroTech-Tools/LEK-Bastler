@@ -18,12 +18,16 @@ Kurzer, reproduzierbarer Pflichtdurchlauf vor jedem Release.
 5. Export durchführen
 6. Ergebnisdokument fachlich gegenprüfen
 7. Ergebnisdokument auf ungünstige Seitenumbrüche prüfen und bei Bedarf manuell nachbearbeiten
+8. Für Auftragssteuerung und -koordination sowie Personalwirtschaft die Lösungsfassung separat laden und dieselben
+   Aufgaben anhand des LEK-Protokolls exportieren; Inhalte, Nummern und Antwortmarkierungen in beiden Word-Dateien prüfen
+9. Sicherstellen, dass die LEK keine unbeabsichtigten Lösungen enthält und beide Exporte eindeutig benannt sind
 
 ## 2a. Post-Release-Verifikation (skriptbar)
 
 - Release-ZIP-Artefakt vorhanden, Größe + SHA256 protokolliert
 - Release-ZIP in isoliertes Temp-Verzeichnis entpackt
 - Pflichtinhalte vorhanden (`*.exe`, `README.md`, `LIZENZ.txt`, `data/`, `docs/`, `data/LEKs/README.md`)
+- Lösungsdateien in `data/Lösungen/` im ZIP sowie eingebettet in der EXE vorhanden; sie sind öffentlich zugänglich
 - EXE startet bis GUI-Idle (kurzer Starttest), danach kontrolliert beendet
 - Ergebnisse im Release-Smoketest-Protokoll dokumentiert
 
