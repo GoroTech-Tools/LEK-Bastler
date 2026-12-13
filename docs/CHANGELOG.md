@@ -12,6 +12,13 @@ Alle relevanten Änderungen an diesem Projekt werden hier dokumentiert.
 
 - Keine Änderungen dokumentiert.
 
+## [3.8.1] - 2026-12-13
+
+### Changed
+
+- Programmversion auf 3.8.1 angehoben.
+- Release-Artefakte fuer den aktuellen Versionsstand vorbereitet.
+
 ## [3.8.0] - 2026-12-12
 
 ### Changed
