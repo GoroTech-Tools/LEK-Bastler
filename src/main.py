@@ -3233,10 +3233,16 @@ class LEKBastlerGUI:
         )
         
         if output_file:
+            solution_file = self.word_processor.solution_document_path(output_file)
+            if solution_file.exists() and not messagebox.askyesno(
+                "Lösungsdatei überschreiben?",
+                f"Die Lösungsdatei '{solution_file}' existiert bereits. Überschreiben?",
+            ):
+                return
             try:
                 # LEK-Thema an WordProcessor weitergeben
                 self.word_processor.create_document_from_tasks(tasks_to_export, output_file, self.lek_theme)
-                messagebox.showinfo("Erfolg", f"{description} erfolgreich in '{output_file}' gespeichert.")
+                messagebox.showinfo("Erfolg", f"{description} erfolgreich in '{output_file}' gespeichert.\n\nLösungsdatei: '{solution_file}'")
             except Exception as e:
                 messagebox.showerror("Fehler", f"Fehler beim Speichern: {str(e)}")
     

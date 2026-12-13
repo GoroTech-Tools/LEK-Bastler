@@ -99,6 +99,7 @@ class WordProcessor:
                     'introeinleitungoptional': 'Intro/Einleitung (optional)',
                     'aufgabenstellungpflicht': 'Aufgabenstellung (Pflicht)',
                     'loesungsmoeglichkeithinweisoptional': 'Lösungsmöglichkeit/Hinweis (optional)',
+                    'loesungoptional': 'Lösung (optional)',
                     'schlagwortekommagetrennt': 'Schlagworte (kommagetrennt)',
                     'schwierigkeitsgrad': 'Schwierigkeitsgrad',
                     'punkte': 'Punkte',
@@ -110,6 +111,7 @@ class WordProcessor:
                     'introeinleitungoptional': ['introeinleitungoptional', 'introeinleitung', 'einleitung', 'intro', 'kontext'],
                     'aufgabenstellungpflicht': ['aufgabenstellungpflicht', 'aufgabenstellung'],
                     'loesungsmoeglichkeithinweisoptional': ['loesungsmoeglichkeithinweisoptional', 'loesungsmoeglichkeithinweis', 'hinweis'],
+                    'loesungoptional': ['loesungoptional', 'loesung', 'musterloesung'],
                     'schlagwortekommagetrennt': ['schlagwortekommagetrennt', 'schlagworte', 'schluesselwoerter', 'schlusselwoerter'],
                     'schwierigkeitsgrad': ['schwierigkeitsgrad', 'schwierigkeit'],
                     'punkte': ['punkte', 'punktzahl', 'bewertung', 'bewertungpunkte'],
@@ -2728,7 +2730,7 @@ class WordProcessor:
 
             if tag_local == 'p':
                 paragraph_text = ''.join((node.text or '') for node in child.xpath('.//w:t')).strip()
-                if not paragraph_text:
+                if not paragraph_text and self._is_effectively_empty_paragraph_xml(child):
                     continue
                 marker = self._parse_external_table_reference_line(paragraph_text)
                 if marker and marker.get('type') == 'table':
@@ -3757,10 +3759,47 @@ class WordProcessor:
             
             # Dokument speichern
             doc.save(output_path)
+            self._write_solution_document(tasks, output_path)
             self._write_lek_export_protocol(tasks, output_path)
             
         except Exception as e:
             raise Exception(f"Fehler beim Erstellen der Word-Datei: {str(e)}")
+
+    @staticmethod
+    def solution_document_path(output_path):
+        path = Path(output_path)
+        return path.with_name(f"{path.stem}_Loesung.docx")
+
+    def _write_solution_document(self, tasks, output_path):
+        doc = Document(output_path)
+        if doc.paragraphs:
+            doc.paragraphs[0].insert_paragraph_before('LÖSUNGSDATEI – nicht an Lernende ausgeben', style='Heading 1')
+        else:
+            doc.add_heading('LÖSUNGSDATEI – nicht an Lernende ausgeben', level=1)
+        self._prepare_target_document_context(doc, tasks)
+        doc.add_page_break()
+        doc.add_heading('Lösungen', level=0)
+
+        for task in tasks:
+            all_elements = task.get('all_elements') or []
+            table = None
+            if len(all_elements) == 1 and all_elements[0].get('type') == 'table':
+                candidate = all_elements[0].get('content')
+                if self._is_structured_task_table_for_export(candidate):
+                    table = candidate
+            number = self._task_number_label_for_export(task)
+            title = str(task.get('title') or 'Ohne Titel').strip()
+            doc.add_heading(f"{number} – {title}" if number else title, level=1)
+            cell = None
+            if table is not None:
+                cell = self._structured_table_value_cell_by_aliases(
+                    table, self._field_aliases('loesungoptional')
+                )
+            result = self._append_cell_as_flow_text(doc, cell, task=task)
+            if not result['written']:
+                doc.add_paragraph('[Keine Lösung hinterlegt]')
+
+        doc.save(self.solution_document_path(output_path))
 
     def _prepare_target_document_context(self, target_doc, tasks):
         """

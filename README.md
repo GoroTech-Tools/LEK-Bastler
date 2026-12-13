@@ -57,7 +57,9 @@ Der aktuelle Versionsstand wird über `src/build_version_info.txt` und die GitHu
 2. **Aufgaben auswählen und freigeben**: Markieren Sie Aufgaben und klicken Sie auf **Auswahl freigeben**
 3. **Optional Vorschau prüfen**: Öffnen Sie **Gesamtausgabe prüfen**
 4. **Exportieren**: Klicken Sie auf **Freigaben exportieren** oder **Auswahl exportieren**
-5. **Ergebnis prüfen**: Kontrollieren Sie die erzeugte LEK vor Veröffentlichung auf ungünstige Seitenumbrüche und überarbeiten Sie diese bei Bedarf manuell in Word
+5. **Ergebnis prüfen**: Kontrollieren Sie die erzeugte LEK vor Veröffentlichung auf ungünstige Seitenumbrüche und überarbeiten Sie diese bei Bedarf manuell in Word. Daneben wird eine vertrauliche Datei `_Loesung.docx` mit den hinterlegten Lösungen erzeugt; fehlende Lösungen sind markiert.
+
+Für vorbereitete Lösungen eine Zeile `Lösung (optional)` in der strukturierten Aufgabentabelle ergänzen. Das vorhandene Hinweisfeld bleibt für Lernende sichtbar. Details stehen in der [Anwenderdokumentation](docs/DOKUMENTATION_ANWENDER.md).
 
 ## 🗂️ Projektstruktur
 

@@ -41,6 +41,9 @@ Es bildet zusätzlich die Freigabe-Gating-Logik ab ("Weiter gesperrt", solange k
 
 - Der Ordner `data/LEKs/` wird beim Export automatisch erstellt, falls er fehlt.
 - Zu jeder exportierten LEK wird automatisch eine Protokolldatei mit gleichem Dateinamen und Endung `.txt` erzeugt.
+- Zusätzlich entsteht im selben Ordner eine Word-Datei mit dem Zusatz `_Loesung.docx`. Sie enthält die LEK und einen Lösungsteil in derselben Aufgabenreihenfolge und darf nicht an Lernende ausgegeben werden.
+- Für vorbereitete Lösungen in strukturierten Aufgabentabellen eine Zeile `Lösung (optional)` ergänzen und die Lösung in die rechte Zelle eintragen. Auch `Lösung` und `Musterlösung` werden erkannt. Das bisherige Feld `Lösungsmöglichkeit/Hinweis` bleibt dagegen in der LEK sichtbar und ist kein vertrauliches Lösungsfeld.
+- Für Aufgaben ohne hinterlegte Lösung, einschließlich Aufgaben aus herkömmlichen Überschriften-Sammlungen, erscheint `[Keine Lösung hinterlegt]`. Lösungen werden nicht automatisch durch KI erzeugt und müssen vor Verwendung fachlich geprüft bzw. ergänzt werden.
 - Die Protokolldatei enthält eine Liste der tatsächlich verwendeten Aufgabennummern und liegt im gleichen Ordner wie die exportierte LEK.
 - Für beste Ergebnisse sollten Aufgaben sauber mit Überschriften oder als strukturierte 2-Spalten-Tabellen aufgebaut sein.
 - Zusammengehörige Aufgabenfamilien werden automatisch gemeinsam behandelt: Wenn eine Hauptaufgabe mit Unteraufgaben vorliegt (z. B. `1.0`, `1.1`, `1.2`), übernimmt der LEK-Bastler diese bei Auswahl, Freigabe und Export immer als vollständige Gruppe.

@@ -75,6 +75,7 @@
       "introeinleitungoptional": "Intro/Einleitung (optional)",
       "aufgabenstellungpflicht": "Aufgabenstellung (Pflicht)",
       "loesungsmoeglichkeithinweisoptional": "Lösungsmöglichkeit/Hinweis (optional)",
+      "loesungoptional": "Lösung (optional)",
       "schlagwortekommagetrennt": "Schlagworte (kommagetrennt)",
       "schwierigkeitsgrad": "Schwierigkeitsgrad",
       "punkte": "Punkte"
@@ -104,6 +105,11 @@
         "loesungsmoeglichkeithinweisoptional",
         "loesungsmoeglichkeithinweis",
         "hinweis"
+      ],
+      "loesungoptional": [
+        "loesungoptional",
+        "loesung",
+        "musterloesung"
       ],
       "schlagwortekommagetrennt": [
         "schlagwortekommagetrennt",

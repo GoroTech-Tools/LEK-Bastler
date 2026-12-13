@@ -976,6 +976,55 @@ class RegressionCoreTests(unittest.TestCase):
             self.assertIn('Spalte 1', all_table_text)
             self.assertTrue(any(section.orientation == WD_ORIENT.LANDSCAPE for section in out_doc.sections))
 
+    def test_export_creates_separate_solutions_for_selected_tasks(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            source_path = os.path.join(tmp, 'aufgaben.docx')
+            output_path = os.path.join(tmp, 'LEK.docx')
+            doc = Document()
+            for number, title, solution in [
+                ('1', 'Erste Aufgabe', 'Erste Musterlösung'),
+                ('2', 'Nicht gewählt', 'Geheime andere Lösung'),
+                ('3', 'Dritte Aufgabe', ''),
+            ]:
+                table = doc.add_table(rows=0, cols=2)
+                for key, value in [
+                    ('ID', number),
+                    ('Titel', title),
+                    ('Kategorie', 'Demo'),
+                    ('Aufgabenstellung (Pflicht)', f'Frage {number}'),
+                    ('Lösungsmöglichkeit/Hinweis (optional)', f'Hinweis {number}'),
+                    ('Lösung (optional)', solution),
+                ]:
+                    row = table.add_row()
+                    row.cells[0].text = key
+                    row.cells[1].text = value
+                if number == '1':
+                    nested = table.rows[-1].cells[1].add_table(rows=1, cols=1)
+                    nested.cell(0, 0).text = 'Lösungstabelle'
+            doc.save(source_path)
+            tasks = self.wp.extract_tasks(source_path)
+            self.assertEqual(len(tasks), 3)
+
+            self.wp.create_document_from_tasks([tasks[2], tasks[0]], output_path, lek_theme='Demo')
+
+            solution_path = self.wp.solution_document_path(output_path)
+            self.assertEqual(solution_path.name, 'LEK_Loesung.docx')
+            student_doc = Document(output_path)
+            solution_doc = Document(solution_path)
+            student_text = '\n'.join(p.text for p in student_doc.paragraphs)
+            solution_text = '\n'.join(p.text for p in solution_doc.paragraphs)
+            table_text = '\n'.join(c.text for t in solution_doc.tables for r in t.rows for c in r.cells)
+            self.assertNotIn('Erste Musterlösung', student_text)
+            self.assertNotIn('Lösungstabelle', student_text)
+            self.assertIn('Hinweis 1', student_text)
+            self.assertIn('LÖSUNGSDATEI', solution_text)
+            self.assertIn('Erste Musterlösung', solution_text)
+            self.assertIn('Lösungstabelle', table_text)
+            self.assertIn('[Keine Lösung hinterlegt]', solution_text)
+            self.assertNotIn('Geheime andere Lösung', solution_text)
+            solutions_section = solution_text.split('\nLösungen\n', 1)[1]
+            self.assertLess(solutions_section.index('Dritte Aufgabe'), solutions_section.index('Erste Aufgabe'))
+
     def test_create_document_writes_txt_protocol_with_task_numbers(self):
         with tempfile.TemporaryDirectory() as tmp:
             output_path = os.path.join(tmp, 'LEK_Testexport.docx')
