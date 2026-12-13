@@ -197,7 +197,7 @@ function Update-VersionReferences {
                 "release/$AiSetupZipName"
             )
 
-            $downloadSection = "## Download`r`n`r`n- [Standard-ZIP herunterladen](https://github.com/GoroTech-Tools/LEK-Bastler/releases/download/v$Version/$ReleaseZipName)`r`n- [KI-Setup herunterladen](https://github.com/GoroTech-Tools/LEK-Bastler/releases/download/v$Version/$AiSetupZipName)"
+            $downloadSection = "## Download`r`n`r`n- [Standard-ZIP herunterladen](https://github.com/GoroTech-Tools/LEK-Bastler/releases/download/v$Version/$ReleaseZipName)"
             $downloadHeading = [regex]::Match(
                 $newContent,
                 '(?ms)^##\s+Download\s*\r?\n.*?(?=^##\s|\z)'
@@ -418,7 +418,6 @@ if (-not (Test-Path $ReleaseNotesPath)) {
         "## Download"
         ""
         "- [Standard-ZIP herunterladen](https://github.com/GoroTech-Tools/LEK-Bastler/releases/download/v$Version/$ReleaseZipName)"
-        "- [KI-Setup herunterladen](https://github.com/GoroTech-Tools/LEK-Bastler/releases/download/v$Version/$AiSetupZipName)"
         ""
         "## Artefakte"
         ""

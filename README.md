@@ -29,7 +29,7 @@ Der Export legt die LEK, eine separate Lösungs-LEK und eine Protokolldatei mit 
 
 ### Optionales KI-Setup
 
-Das zusätzliche `LEK-Bastler_<Version>_KI-Setup.zip` richtet die Anwendung für den aktuellen Windows-Benutzer ein. Es lädt Ollama und das Modell Qwen3 4B herunter; dafür werden eine Internetverbindung und mehrere Gigabyte freier Speicherplatz benötigt. Danach läuft die KI-Bearbeitung lokal. Details stehen in der [Anwenderdokumentation](docs/DOKUMENTATION_ANWENDER.md).
+Das zusätzliche `LEK-Bastler_<Version>_KI-Setup.zip` richtet die Anwendung für den aktuellen Windows-Benutzer ein. Es lädt Ollama und das Modell Qwen3 4B herunter; dafür werden eine Internetverbindung und mehrere Gigabyte freier Speicherplatz benötigt. Nach der Einrichtung läuft die KI-Bearbeitung lokal. Der direkte Download des KI-Setups kann derzeit mit einem Timeout fehlschlagen. Details stehen in der [Anwenderdokumentation](docs/DOKUMENTATION_ANWENDER.md).
 
 ## Wichtige Hinweise zu Daten und Lösungen
 

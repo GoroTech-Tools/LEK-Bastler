@@ -11,7 +11,6 @@
 ## Download
 
 - [Standard-ZIP herunterladen](https://github.com/GoroTech-Tools/LEK-Bastler/releases/download/v1.1/LEK-Bastler_1.1.zip)
-- [KI-Setup herunterladen](https://github.com/GoroTech-Tools/LEK-Bastler/releases/download/v1.1/LEK-Bastler_1.1_KI-Setup.zip)
 
 ## Artefakte
 
