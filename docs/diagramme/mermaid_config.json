@@ -1,0 +1,7 @@
+{
+  "theme": "neutral",
+  "themeVariables": {
+    "errorBkgColor": "#F0F0F0",
+    "errorTextColor": "#111111"
+  }
+}

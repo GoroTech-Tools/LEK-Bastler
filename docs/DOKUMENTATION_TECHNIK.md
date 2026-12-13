@@ -41,8 +41,8 @@ Aktueller Versionsstand: **1.1**.
 
 ![Systemübersicht LEK-Bastler](diagramme/technik_systemuebersicht.svg)
 
-Die Grafik zeigt die zentralen Quellmodule, die Konfigurationsdaten und den Exportpfad des LEK-Bastler.
-Zusätzlich werden die ImportSession-/Wizard-Kopplung sowie der Regressionseinstieg auf Modulebene sichtbar gemacht.
+Die Grafik zeigt die zentralen Quellmodule, Aufgaben- und Lösungsdaten sowie Export und Regressionstests.
+Auch die gekoppelte Bearbeitung mit lokalen Ollama-Aufrufen ist dargestellt.
 
 ## 4. Inhaltserhaltung beim Export
 

@@ -19,6 +19,7 @@ Dieses Verzeichnis bündelt die ausgelagerten Mermaid-Quellen und die daraus erz
 - `docs/diagramme/anwender_ablauf.mmd`
 - `docs/diagramme/technik_systemuebersicht.mmd`
 - `docs/diagramme/release_pipeline.mmd`
+- `docs/diagramme/mermaid_config.json` (Graustufen-Theme für den Renderer)
 
 ## Einbindung in die Dokumentation
 
@@ -38,9 +39,9 @@ Dieses Verzeichnis bündelt die ausgelagerten Mermaid-Quellen und die daraus erz
   - Position: direkt nach Abschnitt **GitHub Release-Workflow** in `docs/DOKUMENTATION_RELEASES.md`
   - Zweck: Build-, QA- und Publishing-Kette transparent machen
 
-## Visuelle Legende (einheitlich)
+## Visuelle Legende (einheitliche Graustufen)
 
-Die Mermaid-Quellen nutzen ein gemeinsames Farbschema und Klassenmodell:
+Die Mermaid-Quellen verwenden ausschließlich Graustufen. Die Klassen ordnen Diagrammelemente nach ihrer Funktion:
 
 - `ui` = Benutzeroberfläche / Steuerung
 - `process` = Verarbeitung / Modul-Logik
@@ -61,12 +62,12 @@ flowchart LR
     C -->|Nein| E[Datenziel]
     D --> F[Release-Artefakt]
 
-    classDef ui fill:#DCEEFF,stroke:#1565C0,color:#0B3D91,stroke-width:1.4px;
-    classDef process fill:#FFF2CC,stroke:#EF6C00,color:#8A3D00,stroke-width:1.4px;
-    classDef data fill:#DFF3E3,stroke:#2E7D32,color:#1B5E20,stroke-width:1.4px;
-    classDef quality fill:#F1E4FF,stroke:#7B1FA2,color:#4A148C,stroke-width:1.4px;
-    classDef decision fill:#FFE3E3,stroke:#C62828,color:#8E0000,stroke-width:1.4px;
-    classDef release fill:#E8E3FF,stroke:#512DA8,color:#311B92,stroke-width:1.4px;
+    classDef ui fill:#F5F5F5,stroke:#333333,color:#111111,stroke-width:1.4px;
+    classDef process fill:#E5E5E5,stroke:#333333,color:#111111,stroke-width:1.4px;
+    classDef data fill:#F0F0F0,stroke:#333333,color:#111111,stroke-width:1.4px;
+    classDef quality fill:#D9D9D9,stroke:#333333,color:#111111,stroke-width:1.4px;
+    classDef decision fill:#C7C7C7,stroke:#333333,color:#111111,stroke-width:1.4px;
+    classDef release fill:#E0E0E0,stroke:#333333,color:#111111,stroke-width:1.4px;
 
     class A ui;
     class B process;
@@ -75,17 +76,21 @@ flowchart LR
     class E data;
     class F release;
 
-    linkStyle default stroke:#546E7A,stroke-width:1.9px;
+    linkStyle default stroke:#555555,stroke-width:1.9px;
 ```
 
 Hinweis: `linkStyle` mit `stroke` und `stroke-width` ist bewusst mermaid-cli-kompatibel gehalten.
+Beim Rendern der SVG-Dateien die Theme-Konfiguration mit `-c docs/diagramme/mermaid_config.json` angeben,
+damit auch die von Mermaid erzeugten Standard- und Fehlerstile in Graustufen bleiben.
 
 ### Mini Do/Don’t (Render-stabil)
 
+- ✅ Do: Ausschließlich Graustufen für Flächen, Konturen, Text und Verbindungslinien verwenden.
 - ✅ Do: In `linkStyle` nur `stroke` und `stroke-width` verwenden.
 - ✅ Do: Einrückungen mit Spaces statt Tabs schreiben (auch im Mermaid-Codeblock).
 - ✅ Do: Klassen (`classDef`) zentral definieren und per `class ...` zuweisen.
 - ❌ Don’t: `color` in `linkStyle` nutzen (führt in mermaid-cli häufig zu Parse-Fehlern).
+- ❌ Don’t: Farbige oder benannte Farbtöne in Mermaid-Stilen verwenden.
 - ❌ Don’t: Mischformatierung aus Tabs/Spaces verwenden.
 - ❌ Don’t: Nicht validierte Stilattribute „auf Verdacht“ einführen.
 

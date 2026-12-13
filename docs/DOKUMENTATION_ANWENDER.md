@@ -85,8 +85,8 @@ Fehlt die Word-Anlage, wird der Export blockiert.
 
 ![Anwenderablauf LEK-Bastler](diagramme/anwender_ablauf.svg)
 
-Das Diagramm zeigt den typischen Pfad von der Aufgabensammlung bis zum Export in `data/LEKs/`.
-Es bildet zusätzlich die Freigabe-Gating-Logik ab ("Weiter gesperrt", solange keine Freigaben vorliegen).
+Das Diagramm zeigt den Weg von der Aufgabensammlung bis zu LEK, Lösungs-LEK und Aufgabenprotokoll in
+`data/LEKs/`. Es bildet außerdem die Freigabe-Gating-Logik und den Hinweis auf fehlende Lösungen ab.
 
 ## 4. Wichtige Hinweise
 

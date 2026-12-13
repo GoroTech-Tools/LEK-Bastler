@@ -1,34 +1,42 @@
 flowchart TB
-    A[main.py GUI] --> B[import_wizard.py / ImportSession]
-    A --> C[task_selector.py]
-    A --> D[word_processor.py]
-    D --> E[template_manager.py]
+    A[src/main.py GUI] --> B[src/import_wizard.py / ImportSession]
+    A --> C[src/task_selector.py]
+    A --> D[src/word_processor.py]
+    A --> T[src/task_pair_editor.py]
+    D --> E[src/template_manager.py]
 
     F[data/Aufgaben] --> D
     G[data/config/import_rules.json] --> D
     H[data/Vorlagen] --> E
+    S[data/Lösungen] --> A
+    O[Lokales Ollama] --> T
 
     B --> A
     C --> A
     D --> A
     E --> D
+    A --> T
+    T --> U[Bearbeitete Sammlungs- und Lösungskopien]
 
     D --> I[data/LEKs]
     E --> I
+    A --> I
 
     J[tools/test_regression_core.py] --> A
     J --> D
+    J --> T
 
-    classDef ui fill:#DCEEFF,stroke:#1565C0,color:#0B3D91,stroke-width:1.4px;
-    classDef process fill:#FFF2CC,stroke:#EF6C00,color:#8A3D00,stroke-width:1.4px;
-    classDef data fill:#DFF3E3,stroke:#2E7D32,color:#1B5E20,stroke-width:1.4px;
-    classDef quality fill:#F1E4FF,stroke:#7B1FA2,color:#4A148C,stroke-width:1.4px;
-    classDef decision fill:#FFE3E3,stroke:#C62828,color:#8E0000,stroke-width:1.4px;
-    classDef release fill:#E8E3FF,stroke:#512DA8,color:#311B92,stroke-width:1.4px;
+    classDef ui fill:#F5F5F5,stroke:#333333,color:#111111,stroke-width:1.4px;
+    classDef process fill:#E5E5E5,stroke:#333333,color:#111111,stroke-width:1.4px;
+    classDef data fill:#F0F0F0,stroke:#333333,color:#111111,stroke-width:1.4px;
+    classDef quality fill:#D9D9D9,stroke:#333333,color:#111111,stroke-width:1.4px;
+    classDef decision fill:#C7C7C7,stroke:#333333,color:#111111,stroke-width:1.4px;
+    classDef release fill:#E0E0E0,stroke:#333333,color:#111111,stroke-width:1.4px;
 
     class A ui;
-    class B,C,D,E process;
-    class F,G,H,I data;
+    class B,C,D,E,T process;
+    class F,G,H,I,S,U data;
     class J quality;
+    class O process;
 
-    linkStyle default stroke:#546E7A,stroke-width:1.9px;
+    linkStyle default stroke:#555555,stroke-width:1.9px;
