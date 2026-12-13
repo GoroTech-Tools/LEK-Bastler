@@ -16,7 +16,7 @@ Mit dem LEK-Bastler erstellen Sie aus vorbereiteten Aufgaben-Worddateien schnell
 1. Python-Umgebung vorbereiten
 2. Anwendung starten über `src/main.py`
 
-Hinweis zum aktuellen Stand: Version **3.8.4**.
+Hinweis zum aktuellen Stand: Version **1.0**.
 
 ## 3. Typischer Ablauf
 
@@ -49,10 +49,13 @@ Es gibt keine automatische Zuordnung, Synchronisierung oder gleichzeitige Erstel
 Hinweisfeld werden auch in eine LEK übernommen, wenn versehentlich die Lösungsdatei geladen wird.
 Die Lösungsdatei ist im Repository sowie in EXE und Release-ZIP enthalten und daher nicht vertraulich.
 
-**Personalwirtschaft, Aufgabe 37:** Die Lösungsfassung verweist auf `Entgeltabrechnung.docx`. Kopieren Sie für
-den Lösungsexport diese Datei aus `data/Aufgaben/Personalwirtschaft/` nach `data/Lösungen/` und laden Sie die
-Lösungsfassung danach erneut. Die Anlage ist eine unausgefüllte Tabelle; die Lösungshinweise stehen im
-Aufgabenblock und sind fachlich zu prüfen. Ohne die Kopie wird der Export wegen der fehlenden Anlage blockiert.
+**Personalwirtschaft, Aufgabe 37:** Die Lösungsfassung verweist auf die mitgelieferte Datei
+`data/Lösungen/Entgeltabrechnung.docx`. Sie wird beim Export automatisch eingebettet; ein Kopieren ist nicht nötig.
+Die Anlage enthält die ausgefüllte Tabelle und berücksichtigt zwei Kinder unter 25 Jahren. Für Lohnsteuerlösungen
+ist stets der in der jeweiligen Aufgabe abgebildete Tabellenauszug maßgeblich; bei Aufgabe 37 ist dies die Zeile
+ab 4.098 €, Steuerklasse II: 443,16 €. Die Excel-Datei `data/Aufgaben/Personalwirtschaft/Lohnsteuer_2026_West_monatlich.xlsx`
+enthält abweichende Werte, ist für Lösungen ungeeignet und wird nicht mit dem Release ausgeliefert.
+Fehlt die Word-Anlage, wird der Export blockiert.
 
 ## 3a. Visualisierter Ablauf
 
@@ -123,7 +126,8 @@ Es bildet zusätzlich die Freigabe-Gating-Logik ab ("Weiter gesperrt", solange k
 - Aufgabensammlungen: `data/Aufgaben/` (Auftragssteuerung und -koordination, Marketing, Personalwirtschaft)
 - Zusätzliche Tabellen in `data/Aufgaben/Personalwirtschaft/`: `Entgeltabrechnung.docx` wird von einer Aufgabe referenziert;
   `Personalbedarfsplanung.docx` ist eine weitere Tabelle, keine eigenständige Aufgabensammlung.
-- Separate Lösungsfassungen: `data/Lösungen/` (Auftragssteuerung und -koordination, Personalwirtschaft)
+- Separate Lösungsfassungen und Tabellenanlagen: `data/Lösungen/` (Auftragssteuerung und -koordination,
+  Personalwirtschaft; Anlagen `Entgeltabrechnung.docx` und `Personalbedarfsplanung.docx`)
 - Vorlagen: `data/Vorlagen/` (Aufgabenmuster und LEK-Vorlage)
 - Konfiguration: `data/config/` (Importregeln und Eingabehilfen)
 - Ausgaben: `data/LEKs/`

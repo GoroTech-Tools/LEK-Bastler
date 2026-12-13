@@ -51,8 +51,8 @@ jobs:
             exit 1
           }
 
-          if ($fileVersion -notmatch '^\d+\.\d+\.\d+$') {
-            Write-Error "Ungültige FileVersion '$fileVersion'. Erwartet: MAJOR.MINOR.PATCH"
+          if ($fileVersion -notmatch '^\d+\.\d+$') {
+            Write-Error "Ungültige FileVersion '$fileVersion'. Erwartet: MAJOR.MINOR"
             exit 1
           }
 
@@ -95,8 +95,8 @@ jobs:
         shell: pwsh
         run: |
           $tagName = $env:GITHUB_REF_NAME
-          if ($tagName -notmatch '^v\d+\.\d+\.\d+$') {
-            Write-Error "Ungültiges Tag-Format '$tagName'. Erwartet: vMAJOR.MINOR.PATCH"
+          if ($tagName -notmatch '^v\d+\.\d+$') {
+            Write-Error "Ungültiges Tag-Format '$tagName'. Erwartet: vMAJOR.MINOR"
             exit 1
           }
 
@@ -163,7 +163,10 @@ jobs:
           exe = Path("dist") / f"LEK-Bastler_{version}" / f"LEK-Bastler_{version}.exe"
           archive = CArchiveReader(str(exe))
           entries = {name.replace("\\", "/"): name for name in archive.toc}
+          excluded = "data/Aufgaben/Personalwirtschaft/Lohnsteuer_2026_West_monatlich.xlsx"
           with ZipFile(Path("release") / f"LEK-Bastler_{version}.zip") as package:
+              if excluded in entries or excluded in package.namelist():
+                  raise SystemExit(f"Nicht zur Auslieferung bestimmte Datei gefunden: {excluded}")
               for solution in solutions:
                   relative = solution.as_posix()
                   expected = solution.read_bytes()
@@ -205,6 +208,8 @@ jobs:
           name: LEK-Bastler ${{ steps.set_version.outputs.release_tag }}
           body_path: release/RELEASE_NOTES_v${{ steps.set_version.outputs.version }}.md
           generate_release_notes: false
+          make_latest: true
+          fail_on_unmatched_files: true
           files: |
             dist/LEK-Bastler_${{ steps.set_version.outputs.version }}/LEK-Bastler_${{ steps.set_version.outputs.version }}.exe
             release/LEK-Bastler_${{ steps.set_version.outputs.version }}.zip

@@ -2,6 +2,21 @@
 
 Alle relevanten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [1.0] - 2026-12-13
+
+### Changed
+
+- Versionierung beginnt erneut bei `1.0`; zukünftige Versionen bestehen aus Major und Minor.
+- Die ungeeignete Lohnsteuer-Excel-Datei verbleibt im Repository, wird aber nicht ausgeliefert;
+  für Lösungen ist der jeweilige Aufgabenauszug maßgeblich.
+- Personalwirtschaft-Aufgabe 37 verwendet beim Lösungsexport die ausgefüllte Anlage in `data/Lösungen/`;
+  ein manueller Kopierschritt entfällt. Lohnsteuer und Lösungshinweise wurden anhand des aktualisierten
+  Aufgabenauszugs und der Altersangaben der Kinder ergänzt.
+
+### Fixed
+
+- Bildabsätze in strukturierten Aufgaben werden beim Export nicht mehr ausgelassen.
+
 ## [3.8.4] - 2026-12-13
 
 ### Added

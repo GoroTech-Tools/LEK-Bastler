@@ -21,6 +21,8 @@ Kurzer, reproduzierbarer Pflichtdurchlauf vor jedem Release.
 8. Für Auftragssteuerung und -koordination sowie Personalwirtschaft die Lösungsfassung separat laden und dieselben
    Aufgaben anhand des LEK-Protokolls exportieren; Inhalte, Nummern und Antwortmarkierungen in beiden Word-Dateien prüfen
 9. Sicherstellen, dass die LEK keine unbeabsichtigten Lösungen enthält und beide Exporte eindeutig benannt sind
+10. In der Personalwirtschaft-Lösungsfassung Aufgabe 37 exportieren: Die ausgefüllte Entgeltabrechnung muss ohne
+    manuelles Kopieren eingebettet werden; Lösung und Angaben zu den Kindern fachlich prüfen
 
 ## 2a. Post-Release-Verifikation (skriptbar)
 
@@ -28,6 +30,7 @@ Kurzer, reproduzierbarer Pflichtdurchlauf vor jedem Release.
 - Release-ZIP in isoliertes Temp-Verzeichnis entpackt
 - Pflichtinhalte vorhanden (`*.exe`, `README.md`, `LIZENZ.txt`, `data/`, `docs/`, `data/LEKs/README.md`)
 - Lösungsdateien in `data/Lösungen/` im ZIP sowie eingebettet in der EXE vorhanden; sie sind öffentlich zugänglich
+- Ungeeignete Excel-Datei `Lohnsteuer_2026_West_monatlich.xlsx` weder im ZIP noch in der EXE enthalten
 - EXE startet bis GUI-Idle (kurzer Starttest), danach kontrolliert beendet
 - Ergebnisse im Release-Smoketest-Protokoll dokumentiert
 

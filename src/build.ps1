@@ -32,40 +32,23 @@ $VenvPython = Join-Path $projectRoot ".venv\Scripts\python.exe"
 function Get-BuildVersion {
     $versionFile = Join-Path $PSScriptRoot 'build_version_info.txt'
     if (-not (Test-Path $versionFile)) {
-        return '0.0.0.0'
+        throw "Versionsdatei fehlt: $versionFile"
     }
 
     $content = Get-Content $versionFile -Raw
 
     if ($content -match "StringStruct\('FileVersion',\s*'([^']+)'\)") {
-        return $matches[1]
+        $version = $matches[1]
+        if ($version -notmatch '^\d+\.\d+$') {
+            throw "Ungültige FileVersion '$version'. Erwartet: MAJOR.MINOR"
+        }
+        return $version
     }
 
-    if ($content -match 'filevers=\((\d+),\s*(\d+),\s*(\d+),\s*(\d+)\)') {
-        return "$($matches[1]).$($matches[2]).$($matches[3]).$($matches[4])"
-    }
-
-    return '0.0.0.0'
+    throw "FileVersion konnte nicht aus $versionFile gelesen werden."
 }
 
-function Convert-ToThreePartVersion {
-    param(
-        [string]$Version
-    )
-
-    if ([string]::IsNullOrWhiteSpace($Version)) {
-        return '0.0.0'
-    }
-
-    $parts = $Version.Split('.') | Where-Object { $_ -ne '' }
-    while ($parts.Count -lt 3) {
-        $parts += '0'
-    }
-
-    return "$($parts[0]).$($parts[1]).$($parts[2])"
-}
-
-$Version = Convert-ToThreePartVersion (Get-BuildVersion)
+$Version = Get-BuildVersion
 $VersionedExeName = "${BaseExeName}_$Version.exe"
 $DeployFolderName = "${BaseExeName}_$Version"
 $DeployDir = Join-Path 'dist' $DeployFolderName
@@ -134,7 +117,7 @@ function Update-VersionReferences {
         if ($path -like '*DOKUMENTATION_ANWENDER.md') {
             $newContent = [regex]::Replace(
                 $newContent,
-                'Hinweis zum aktuellen Stand:\s*Version\s*\*\*[0-9]+\.[0-9]+\.[0-9]+\*\*\.',
+                'Hinweis zum aktuellen Stand:\s*Version\s*\*\*[0-9]+\.[0-9]+(?:\.[0-9]+)?\*\*\.',
                 "Hinweis zum aktuellen Stand: Version **$Version**."
             )
         }
@@ -142,7 +125,7 @@ function Update-VersionReferences {
         if ($path -like '*DOKUMENTATION_TECHNIK.md') {
             $newContent = [regex]::Replace(
                 $newContent,
-                'Aktueller Versionsstand:\s*\*\*[0-9]+\.[0-9]+\.[0-9]+\*\*\.',
+                'Aktueller Versionsstand:\s*\*\*[0-9]+\.[0-9]+(?:\.[0-9]+)?\*\*\.',
                 "Aktueller Versionsstand: **$Version**."
             )
         }
@@ -150,19 +133,19 @@ function Update-VersionReferences {
         if ($path -like '*DOKUMENTATION_PROJEKT.md') {
             $newContent = [regex]::Replace(
                 $newContent,
-                'Aktueller Versionsstand:\s*\*\*[0-9]+\.[0-9]+\.[0-9]+\*\*\s*\(aus\s+`?src/build_version_info\.txt`?\)\.',
+                'Aktueller Versionsstand:\s*\*\*[0-9]+\.[0-9]+(?:\.[0-9]+)?\*\*\s*\(aus\s+`?src/build_version_info\.txt`?\)\.',
                 ('Aktueller Versionsstand: **{0}** (aus `src/build_version_info.txt`).' -f $Version)
             )
 
             $newContent = [regex]::Replace(
                 $newContent,
-                'dist/LEK-Bastler_[0-9]+\.[0-9]+\.[0-9]+/LEK-Bastler_[0-9]+\.[0-9]+\.[0-9]+\.exe',
+                'dist/LEK-Bastler_[0-9]+\.[0-9]+(?:\.[0-9]+)?/LEK-Bastler_[0-9]+\.[0-9]+(?:\.[0-9]+)?\.exe',
                 "dist/$DeployFolderName/$VersionedExeName"
             )
 
             $newContent = [regex]::Replace(
                 $newContent,
-                'release/LEK-Bastler_[0-9]+\.[0-9]+\.[0-9]+\.zip',
+                'release/LEK-Bastler_[0-9]+\.[0-9]+(?:\.[0-9]+)?\.zip',
                 "release/$ReleaseZipName"
             )
         }
@@ -170,7 +153,7 @@ function Update-VersionReferences {
         if ($path -like '*RELEASE_NOTES_v*.md') {
             $newContent = [regex]::Replace(
                 $newContent,
-                '^#\s+Release Notes\s+v[0-9]+\.[0-9]+\.[0-9]+\s*$',
+                '^#\s+Release Notes\s+v[0-9]+\.[0-9]+(?:\.[0-9]+)?\s*$',
                 "# Release Notes v$Version",
                 [System.Text.RegularExpressions.RegexOptions]::Multiline
             )
@@ -178,25 +161,25 @@ function Update-VersionReferences {
             # Markdownlint MD022: H1 am Dateianfang + genau eine Leerzeile danach sicherstellen
             $newContent = [regex]::Replace(
                 $newContent,
-                '^#\s+Release Notes\s+v[0-9]+\.[0-9]+\.[0-9]+(?:\r?\n)+',
+                '^#\s+Release Notes\s+v[0-9]+\.[0-9]+(?:\.[0-9]+)?(?:\r?\n)+',
                 "# Release Notes v$Version`r`n`r`n"
             )
 
             $newContent = [regex]::Replace(
                 $newContent,
-                'Release-Build für\s*`[0-9]+\.[0-9]+\.[0-9]+`',
+                'Release-Build für\s*`[0-9]+\.[0-9]+(?:\.[0-9]+)?`',
                 ('Release-Build für `{0}`' -f $Version)
             )
 
             $newContent = [regex]::Replace(
                 $newContent,
-                'dist/LEK-Bastler_[0-9]+\.[0-9]+\.[0-9]+/LEK-Bastler_[0-9]+\.[0-9]+\.[0-9]+\.exe',
+                'dist/LEK-Bastler_[0-9]+\.[0-9]+(?:\.[0-9]+)?/LEK-Bastler_[0-9]+\.[0-9]+(?:\.[0-9]+)?\.exe',
                 "dist/$DeployFolderName/$VersionedExeName"
             )
 
             $newContent = [regex]::Replace(
                 $newContent,
-                'release/LEK-Bastler_[0-9]+\.[0-9]+\.[0-9]+\.zip',
+                'release/LEK-Bastler_[0-9]+\.[0-9]+(?:\.[0-9]+)?\.zip',
                 "release/$ReleaseZipName"
             )
 
@@ -316,6 +299,13 @@ $foldersToInclude = @("data", "docs")
 foreach ($folder in $foldersToInclude) {
     if (Test-Path $folder) {
         Copy-Item $folder "$DeployDir\" -Recurse
+
+        if ($folder -eq 'data') {
+            $excludedSpreadsheet = Join-Path $DeployDir 'data\Aufgaben\Personalwirtschaft\Lohnsteuer_2026_West_monatlich.xlsx'
+            if (Test-Path $excludedSpreadsheet) {
+                Remove-Item $excludedSpreadsheet -Force
+            }
+        }
 
         if ($folder -eq 'docs') {
             foreach ($excludedDoc in $DocsFilesToExcludeFromRelease) {

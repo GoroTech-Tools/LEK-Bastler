@@ -1,10 +1,13 @@
 import os
+import runpy
 import shutil
 import sys
 import tempfile
 import unittest
 from copy import deepcopy
 from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import patch
 
 from docx import Document
 from docx.oxml import OxmlElement
@@ -18,6 +21,7 @@ if SRC not in sys.path:
 
 from word_processor import WordProcessor
 from import_wizard import ImportSession, is_blocking_warning
+from main import LEKBastlerGUI
 
 
 class RegressionCoreTests(unittest.TestCase):
@@ -47,6 +51,42 @@ class RegressionCoreTests(unittest.TestCase):
         if not nodes:
             return None
         return nodes[0].get('{http://schemas.openxmlformats.org/wordprocessingml/2006/main}val')
+
+    def test_version_detection_supports_major_minor_and_legacy_names(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            version_file = base / 'build_version_info.txt'
+            with patch('main._runtime_base_dir', return_value=base):
+                version_file.write_text("StringStruct('FileVersion', '1.0')", encoding='utf-8')
+                self.assertEqual(LEKBastlerGUI._read_app_version(None), '1.0')
+                version_file.write_text('filevers=(1, 2, 0, 0)', encoding='utf-8')
+                self.assertEqual(LEKBastlerGUI._read_app_version(None), '1.2')
+                version_file.unlink()
+                with patch('sys.executable', str(base / 'LEK-Bastler_1.7.exe')):
+                    self.assertEqual(LEKBastlerGUI._read_app_version(None), '1.7')
+                with patch('sys.executable', str(base / 'LEK-Bastler_3.8.4.exe')):
+                    self.assertEqual(LEKBastlerGUI._read_app_version(None), '3.8.4')
+
+    def test_exe_data_excludes_unsuitable_tax_workbook(self):
+        collected = {}
+
+        def fake_analysis(*args, **kwargs):
+            collected.update(kwargs)
+            return SimpleNamespace(pure=[], scripts=[], binaries=[], datas=kwargs['datas'])
+
+        runpy.run_path(
+            os.path.join(SRC, 'LEK-Bastler.spec'),
+            init_globals={
+                'Analysis': fake_analysis,
+                'PYZ': lambda *args: None,
+                'EXE': lambda *args, **kwargs: None,
+            },
+        )
+        files = {Path(source).resolve() for source, _destination in collected['datas']}
+        data = Path(ROOT) / 'data'
+        self.assertNotIn((data / 'Aufgaben' / 'Personalwirtschaft' / 'Lohnsteuer_2026_West_monatlich.xlsx').resolve(), files)
+        self.assertIn((data / 'Lösungen' / 'Entgeltabrechnung.docx').resolve(), files)
+        self.assertIn((data / 'Aufgaben' / 'Personalwirtschaft' / 'Aufgaben_Personalwirtschaft.docx').resolve(), files)
 
     def test_table_with_intro_hint_points_preview_order(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -180,23 +220,50 @@ class RegressionCoreTests(unittest.TestCase):
         self.assertNotIn('☒', '\n'.join(self.wp.build_task_flow_preview_lines(tasks[0])))
         self.assertIn('☒', '\n'.join(self.wp.build_task_flow_preview_lines(solutions[0])))
 
+        task_37 = next(t for t in tasks if t['id'] == '37.0')
+        solution_37 = next(t for t in solutions if t['id'] == '37.0')
+        age_detail = 'Ein Kind ist 18 Jahre alt, das andere 20.'
+        self.assertIn(age_detail, '\n'.join(self.wp.build_task_flow_preview_lines(task_37)))
+        self.assertIn(age_detail, '\n'.join(self.wp.build_task_flow_preview_lines(solution_37)))
+
+        def image_blobs(task):
+            table = task['all_elements'][0]['content']
+            return [table.part.related_parts[rid].blob for rid in table._element.xpath('.//@r:embed')]
+
+        images = image_blobs(task_37)
+        self.assertEqual(len(images), 2)
+        self.assertEqual(images, image_blobs(solution_37))
+
         with tempfile.TemporaryDirectory() as tmp:
             output = os.path.join(tmp, 'solution.docx')
             self.wp.create_document_from_tasks([solutions[0]], output, lek_theme='Test')
             self.assertIn('☒', ''.join(Document(output)._element.xpath('//w:t/text()')))
 
+            task = solution_37
+            self.assertEqual(task['external_table_reference'], 'Entgeltabrechnung.docx')
+            self.assertFalse(task['external_table_missing'])
+            self.assertEqual(Path(task['external_table_path']).resolve(),
+                             (data / 'Lösungen' / 'Entgeltabrechnung.docx').resolve())
+            self.wp.create_document_from_tasks([task], output, lek_theme='Test')
+            exported = Document(output)
+            text = ''.join(exported._element.xpath('//w:t/text()'))
+            self.assertIn('sozialversicherungspflichtiges Bruttoentgelt', text)
+            self.assertIn('2.545,84 €', text)
+            payroll = next(t for t in exported.tables if 'Entgeltabrechnung' in t.cell(0, 0).text)
+            self.assertEqual(payroll.cell(22, 2).text, '443,16 €')
+            self.assertEqual(payroll.cell(34, 3).text, '861,00 €')
+            self.assertEqual(payroll.cell(41, 3).text, '2.545,84 €')
+            exported_media = [
+                exported.part.related_parts[rid].blob
+                for rid in exported._element.xpath('.//@r:embed')
+            ]
+            for image in images:
+                self.assertIn(image, exported_media)
+
             solution_copy = Path(tmp) / solution.name
             shutil.copyfile(solution, solution_copy)
             task = next(t for t in self.wp.extract_tasks(str(solution_copy)) if t['id'] == '37.0')
             self.assertTrue(task['external_table_missing'])
-            shutil.copyfile(data / 'Aufgaben' / 'Personalwirtschaft' / 'Entgeltabrechnung.docx',
-                            Path(tmp) / 'Entgeltabrechnung.docx')
-            task = next(t for t in self.wp.extract_tasks(str(solution_copy)) if t['id'] == '37.0')
-            self.assertFalse(task['external_table_missing'])
-            self.wp.create_document_from_tasks([task], output, lek_theme='Test')
-            text = ''.join(Document(output)._element.xpath('//w:t/text()'))
-            self.assertIn('sozialversicherungspflichtiges Bruttoentgelt', text)
-            self.assertIn('Überweisungsbetrag =', text)
 
     def test_missing_category_warning_and_block_rule(self):
         with tempfile.TemporaryDirectory() as tmp:

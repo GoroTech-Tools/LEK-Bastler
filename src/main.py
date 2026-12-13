@@ -201,12 +201,14 @@ class LEKBastlerGUI:
                 tuple_match = re.search(r"filevers\s*=\s*\((\d+)\s*,\s*(\d+)\s*,\s*(\d+)(?:\s*,\s*(\d+))?\)", content)
                 if tuple_match:
                     major, minor, patch, build = tuple_match.groups()
+                    if patch == '0' and (not build or build == '0'):
+                        return f"{major}.{minor}"
                     if build and str(build).strip() not in ('', '0'):
                         return f"{major}.{minor}.{patch}.{build}"
                     return f"{major}.{minor}.{patch}"
 
         # Fallback für Deploy/EXE-Betrieb: Version aus Dateinamen/Ordnernamen ermitteln
-        # Beispiele: LEK-Bastler_3.7.0.exe, LEK-Bastler_3.7.0
+        # Beispiele: LEK-Bastler_1.0.exe, LEK-Bastler_1.0
         runtime_markers = []
         try:
             exe_path = Path(sys.executable).resolve()
@@ -240,11 +242,11 @@ class LEKBastlerGUI:
             if not text:
                 continue
 
-            explicit = re.search(r'LEK-Bastler[_-](\d+\.\d+\.\d+(?:\.\d+)?)', text, flags=re.IGNORECASE)
+            explicit = re.search(r'LEK-Bastler[_-](\d+\.\d+(?:\.\d+){0,2})', text, flags=re.IGNORECASE)
             if explicit:
                 return str(explicit.group(1)).strip()
 
-            generic = re.search(r'(\d+\.\d+\.\d+(?:\.\d+)?)', text)
+            generic = re.search(r'(\d+\.\d+(?:\.\d+){0,2})', text)
             if generic:
                 return str(generic.group(1)).strip()
 

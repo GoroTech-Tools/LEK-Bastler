@@ -7,8 +7,10 @@ Diese Dokumentation beschreibt den standardisierten Build- und Release-Ablauf f�
 ## Versionierungsquelle
 
 - Maßgeblich ist `src/build_version_info.txt` (`FileVersion`)
-- Git-Tags für Releases folgen dem Format `vMAJOR.MINOR.PATCH`
+- Neue Versionsnummern und Git-Tags folgen dem Format `MAJOR.MINOR` bzw. `vMAJOR.MINOR`, beginnend mit `v1.0`.
+- Windows-Versionsressourcen verwenden weiterhin vier Zahlen, z. B. `(1, 0, 0, 0)` für `1.0`.
 - Tag und `FileVersion` müssen exakt übereinstimmen
+- Frühere Releases und ihre dreiteiligen Versionsnummern bleiben als Historie erhalten.
 
 ## Build-Artefakte
 
@@ -26,17 +28,17 @@ Workflow-Datei: `.github/workflows/release.yml`
 
 ![Release-Pipeline LEK-Bastler](diagramme/release_pipeline.svg)
 
-Pull Requests nach `main` und jeder Push auf `main` lösen automatisch einen Build aus. Wird dabei `FileVersion` in `src/build_version_info.txt` geändert, erstellt und veröffentlicht der Workflow zusätzlich automatisch ein GitHub-Release mit dem passenden `vMAJOR.MINOR.PATCH`-Tag. Ein vorhandener Release-Tag wird nicht überschrieben.
+Pull Requests nach `main` und jeder Push auf `main` lösen automatisch einen Build aus. Wird dabei `FileVersion` in `src/build_version_info.txt` geändert, erstellt und veröffentlicht der Workflow zusätzlich automatisch ein GitHub-Release mit dem passenden `vMAJOR.MINOR`-Tag. Ein vorhandener Release-Tag wird nicht überschrieben.
 
 Der Workflow:
 
 1. Liest die Version aus `src/build_version_info.txt`
 2. Prüft bei Tag-Builds das Tag-Format und die Übereinstimmung mit `FileVersion`
 3. Führt `src/setup.ps1` und `src/build.ps1` aus
-4. Führt Regressionstests aus und prüft nach dem Build alle Lösungsdateien bytegenau in EXE und Release-ZIP
+4. Führt Regressionstests aus, prüft alle Lösungsdateien bytegenau und den Ausschluss der Lohnsteuer-Excel-Datei in EXE und ZIP
 5. Lädt die Build-Artefakte als Workflow-Artefakte hoch
 6. Erstellt bei geänderter `FileVersion` auf `main` automatisch das Release und veröffentlicht Windows-EXE, Release-ZIP und Release Notes
-7. Behält manuelle Release-Builds über `vMAJOR.MINOR.PATCH`-Tags bei
+7. Behält manuelle Release-Builds über `vMAJOR.MINOR`-Tags bei
 
 Release-Titel-Schema:
 
@@ -54,6 +56,8 @@ Release-Titel-Schema:
 - Release Notes werden pro Version automatisch erzeugt und als Release-Body genutzt, falls noch keine Notizen für die Version vorhanden sind.
 - Die Release Notes enthalten einen Abschnitt `Download` mit einem direkten Link zum versionierten ZIP im GitHub Release.
 - Ein automatisches Release wird nur bei einer Änderung der `FileVersion` ausgelöst; reine Code- oder Dokumentationsänderungen bauen automatisch, veröffentlichen aber kein Release.
-- Das gesamte Verzeichnis `data/` wird in die EXE eingebettet und grundsätzlich im ZIP ausgeliefert;
-  die Lösungsfassung ist daher öffentlich. Vor einem Release Inhalt und Weitergabe fachlich prüfen.
+- Veröffentlichte Releases werden ausdrücklich als aktuellstes Release markiert, auch beim Neustart mit `v1.0`.
+- Die Daten unter `data/` werden in die EXE eingebettet und im ZIP ausgeliefert, mit Ausnahme der für
+  Lösungen ungeeigneten `data/Aufgaben/Personalwirtschaft/Lohnsteuer_2026_West_monatlich.xlsx`.
+  Die Lösungsfassungen sind öffentlich. Vor einem Release Inhalt und Weitergabe fachlich prüfen.
 - Der Workflow ist absichtlich strikt, um Versionsdrift zwischen Tag und Binärversion zu verhindern.

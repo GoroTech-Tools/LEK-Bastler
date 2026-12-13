@@ -8,7 +8,7 @@
 - Selektion: `src/task_selector.py`
 - Anwendungssymbol: `src/app_icon.ico`
 
-Aktueller Versionsstand: **3.8.4**.
+Aktueller Versionsstand: **1.0**.
 
 ## 2. Build-Konfiguration
 
@@ -16,7 +16,7 @@ Aktueller Versionsstand: **3.8.4**.
   - Entry: `src/main.py`
   - Pathex: `src`
   - Icon: `src/app_icon.ico`
-  - Datas: `data`, `src/app_icon.ico`
+  - Datas: `data` ohne ungeeignete Lohnsteuer-Excel-Datei, `src/app_icon.ico`
   - EXE-Basisname: `LEK-Bastler`
 
 - Build-Skript: `src/build.ps1`
@@ -77,15 +77,13 @@ Technische Umsetzung der Gruppenlogik:
 ## 4a.1 Externe Tabellenreferenzen und Orientierungswahl
 
 - `src/word_processor.py` erkennt Marker wie `<<tabelle=Dateiname>>` und optional `<<tabelle_format=auto|portrait|landscape>>` direkt im Aufgabeninhalt.
-- Die referenzierte Datei wird relativ zur geladenen Aufgabensammlung aufgelöst:
-  - Basisordner: `data/Aufgaben/`
-  - Unterordner: aus dem Sammlungsnamen ohne Präfix `Aufgaben_`, `Aufgaben-` oder dem Präfixwort `Aufgaben` abgeleitet
+- Die referenzierte Datei wird relativ zur geladenen Sammlung aufgelöst: zuerst in einem aus dem Sammlungsnamen
+  abgeleiteten Unterordner, danach direkt neben der Sammlung.
 - Die Marker werden aus `task['content']` entfernt und als Metadaten (`external_table_reference`, `external_table_path`, `external_table_orientation`) an der Aufgabe gespeichert.
 - Beim Export wird das externe Dokument geladen, seine Orientierung heuristisch ermittelt (oder per Override erzwungen) und über neue Word-Sektionen in Hoch- bzw. Querformat eingebettet.
 - Fehlende Referenzen erzeugen eine Diagnosewarnung und blockieren – sofern konfiguriert – den Export in `src/main.py`.
-- Die Personalwirtschaft-Lösungsfassung referenziert `Entgeltabrechnung.docx`, die nur neben der
-  Aufgabensammlung liegt. Für ihren Export muss die Anlage nach `data/Lösungen/` kopiert werden;
-  eine automatische Suche im Aufgabenordner findet nicht statt.
+- Die Personalwirtschaft-Lösungsfassung referenziert `data/Lösungen/Entgeltabrechnung.docx`.
+  Die ausgefüllte Anlage wird beim Export automatisch gefunden; eine Suche im Aufgabenordner findet nicht statt.
 
 ## 4b. Regelwerk und Konfiguration (Sprint 2)
 

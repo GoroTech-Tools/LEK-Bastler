@@ -86,10 +86,13 @@ LEK-Bastler/
 **Team-Konvention (Stand: 2026-06-06):** Dateien unter `data/Aufgaben/*.docx` dürfen bis auf Weiteres grundsätzlich mitcommitted werden.
 
 Für Auftragssteuerung und -koordination sowie Personalwirtschaft liegen separate Lösungsfassungen in `data/Lösungen/`.
-Für einen Lösungsexport diese Datei gesondert laden und dieselben Aufgaben anhand des LEK-Protokolls auswählen;
+Für einen Lösungsexport die passende Lösungsdatei gesondert laden und dieselben Aufgaben anhand des LEK-Protokolls auswählen;
 eine automatische Zuordnung oder ein gemeinsamer Export erfolgen nicht. Antworten im Feld
 „Lösungsmöglichkeit/Hinweis“ werden mitexportiert. Aufgaben- und Lösungsexport vor Weitergabe getrennt prüfen
 und eindeutig benennen. Lösungen sind im Repository sowie in EXE und Release-ZIP enthalten und damit öffentlich zugänglich.
+Die Anlage zur Personalwirtschaft-Aufgabe 37 liegt neben der Lösungsfassung und wird automatisch eingebettet;
+sie enthält die berechnete Entgeltabrechnung.
+Für Lohnsteuerlösungen gilt stets der in der jeweiligen Aufgabe abgebildete Tabellenauszug.
 Weitere Hinweise und die Einordnung aller Daten stehen in `docs/DOKUMENTATION_ANWENDER.md`.
 
 ## 📝 Änderungsverlauf
@@ -113,7 +116,7 @@ Der konsolidierte Änderungsverlauf wird zentral in `docs/CHANGELOG.md` gepflegt
 
 - Workflow: `.github/workflows/release.yml`
 - Build-Trigger: Pull Requests nach `main` und jeder Push auf `main`
-- Release-Trigger: Änderung von `FileVersion` auf `main` oder Push eines Tags im Format `v*` (z. B. `v3.6.2`)
+- Release-Trigger: Änderung von `FileVersion` auf `main` oder Push eines Tags im Format `vMAJOR.MINOR` (z. B. `v1.0`)
 - Guard: Tag-Version muss exakt zur `FileVersion` aus `src/build_version_info.txt` passen
 - Prüfungen: Regressionstests sowie Abgleich aller Lösungsdateien in EXE und ZIP mit den Repository-Dateien
 - Ergebnis: Automatischer Build via `src/setup.ps1` + `src/build.ps1`; Releases veröffentlichen Windows-EXE, Release-ZIP und Release Notes als Assets mit dem Titel-Schema `LEK-Bastler v...`

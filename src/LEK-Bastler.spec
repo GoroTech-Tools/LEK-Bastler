@@ -11,13 +11,18 @@ except NameError:
 
 PROJECT_ROOT = SPEC_DIR.parent
 SRC_DIR = PROJECT_ROOT / 'src'
+DATA_DIR = PROJECT_ROOT / 'data'
+EXCLUDED_DATA = Path('Aufgaben/Personalwirtschaft/Lohnsteuer_2026_West_monatlich.xlsx')
 
 a = Analysis(
     [str(SRC_DIR / 'main.py')],
     pathex=[str(SRC_DIR), str(PROJECT_ROOT)],
     binaries=[],
     datas=[
-        (str(PROJECT_ROOT / 'data'), 'data'),
+        (str(path), str(Path('data') / path.relative_to(DATA_DIR).parent))
+        for path in sorted(DATA_DIR.rglob('*'))
+        if path.is_file() and path.relative_to(DATA_DIR) != EXCLUDED_DATA
+    ] + [
         (str(SRC_DIR / 'app_icon.ico'), '.'),
     ],
     hiddenimports=[],

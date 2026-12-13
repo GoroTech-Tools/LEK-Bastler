@@ -2728,7 +2728,7 @@ class WordProcessor:
 
             if tag_local == 'p':
                 paragraph_text = ''.join((node.text or '') for node in child.xpath('.//w:t')).strip()
-                if not paragraph_text:
+                if not paragraph_text and self._is_effectively_empty_paragraph_xml(child):
                     continue
                 marker = self._parse_external_table_reference_line(paragraph_text)
                 if marker and marker.get('type') == 'table':
