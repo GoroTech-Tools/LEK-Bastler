@@ -6,11 +6,18 @@ Alle relevanten Änderungen an diesem Projekt werden hier dokumentiert.
 
 ### Added
 
-- Keine Änderungen dokumentiert.
+- Keine neuen Funktionen dokumentiert.
 
 ### Changed
 
-- Keine Änderungen dokumentiert.
+- Release- und Prüfststand auf Version 3.8.2 aktualisiert.
+
+## [3.8.2] - 2026-12-13
+
+### Changed
+
+- Programmversion auf 3.8.2 angehoben.
+- Regressionstest-Suite erfolgreich geprüft.
 
 ## [3.8.1] - 2026-12-13
 
