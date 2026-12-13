@@ -200,6 +200,22 @@ function Update-VersionReferences {
                 "release/$ReleaseZipName"
             )
 
+            $downloadSection = "## Download`r`n`r`n- [ZIP direkt herunterladen](https://github.com/GoroTech-Tools/LEK-Bastler/releases/download/v$Version/$ReleaseZipName)"
+            $downloadHeading = [regex]::Match(
+                $newContent,
+                '(?ms)^##\s+Download\s*\r?\n.*?(?=^##\s|\z)'
+            )
+            if ($downloadHeading.Success) {
+                $newContent = $newContent.Remove($downloadHeading.Index, $downloadHeading.Length).Insert($downloadHeading.Index, "$downloadSection`r`n`r`n")
+            } else {
+                $artifactsHeading = [regex]::Match($newContent, '(?m)^## Artefakte\s*$')
+                if ($artifactsHeading.Success) {
+                    $newContent = $newContent.Insert($artifactsHeading.Index, "$downloadSection`r`n`r`n")
+                } else {
+                    $newContent = $newContent.TrimEnd("`r", "`n") + "`r`n`r`n$downloadSection"
+                }
+            }
+
             # Markdownlint MD012: überzählige Leerzeilen am Dateiende entfernen
             $newContent = $newContent.TrimEnd("`r", "`n") + "`r`n"
         }
@@ -383,6 +399,10 @@ if (-not (Test-Path $ReleaseNotesPath)) {
         "- LEK-Bastler im Versionsstand $Version."
         "- Versioniertes Deploy-Verzeichnis und Release-ZIP wurden erzeugt."
         "- Technische Dokumentation und Anwenderdokumentation sind enthalten."
+        ""
+        "## Download"
+        ""
+        "- [ZIP direkt herunterladen](https://github.com/GoroTech-Tools/LEK-Bastler/releases/download/v$Version/$ReleaseZipName)"
         ""
         "## Artefakte"
         ""

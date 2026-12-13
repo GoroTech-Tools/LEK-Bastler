@@ -10,7 +10,13 @@ Alle relevanten Änderungen an diesem Projekt werden hier dokumentiert.
 
 ### Changed
 
-- Release- und Prüfststand auf Version 3.8.2 aktualisiert.
+- Release- und Prüfststand auf Version 3.8.3 aktualisiert.
+
+## [3.8.3] - 2026-12-13
+
+### Fixed
+
+- Release Notes enthalten jetzt im Abschnitt `Download` einen direkten Link zum Release-ZIP.
 
 ## [3.8.2] - 2026-12-13
 

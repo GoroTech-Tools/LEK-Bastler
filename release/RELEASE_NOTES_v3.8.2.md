@@ -6,6 +6,10 @@
 - Automatisiertes Build- und Release-Verfahren fuer GitHub Releases aktualisiert.
 - Regressionstest-Suite erfolgreich ausgeführt: 31/31 OK.
 
+## Download
+
+- [ZIP direkt herunterladen](https://github.com/GoroTech-Tools/LEK-Bastler/releases/download/v3.8.2/LEK-Bastler_3.8.2.zip)
+
 ## Artefakte
 
 - dist/LEK-Bastler_3.8.2/LEK-Bastler_3.8.2.exe
