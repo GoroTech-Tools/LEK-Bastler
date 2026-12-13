@@ -14,7 +14,7 @@ Kernfunktionen:
 - Erhaltung von Struktur und Formatierungen (inkl. Tabellen und Inhaltssteuerelemente)
 - Automatische Ablage im Verzeichnis `data/LEKs/`
 
-Aktueller Versionsstand: **1.0** (aus `src/build_version_info.txt`).
+Aktueller Versionsstand: **1.1** (aus `src/build_version_info.txt`).
 
 ## 2. Projektstruktur (aktuell)
 
@@ -93,11 +93,12 @@ Build-Skript: `src/build.ps1`
 - Deploy-Ordner: `dist/LEK-Bastler_<Version>/`
 - Deploy-EXE: `LEK-Bastler_<Version>.exe`
 - Release-ZIP: `release/LEK-Bastler_<Version>.zip`
+- Optionales KI-Setup: `release/LEK-Bastler_<Version>_KI-Setup.zip` (lädt Ollama und Qwen3 4B bei der Einrichtung)
 
 Beispiel für aktuelle Version:
 
-- `dist/LEK-Bastler_1.0/LEK-Bastler_1.0.exe`
-- `release/LEK-Bastler_1.0.zip`
+- `dist/LEK-Bastler_1.1/LEK-Bastler_1.1.exe`
+- `release/LEK-Bastler_1.1.zip`
 
 ### 4.2 Deploy-Inhalt
 

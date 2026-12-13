@@ -16,12 +16,15 @@ from tkinter import scrolledtext
 from typing import Any
 import json
 import os
+import queue
 import re
 import sys
+import threading
 from pathlib import Path
 from word_processor import WordProcessor
 from task_selector import TaskSelector
 from import_wizard import ImportSession, is_blocking_warning
+from task_pair_editor import TaskPairEditor
 
 
 def _runtime_base_dir() -> Path:
@@ -127,6 +130,7 @@ class LEKBastlerGUI:
         self._apply_window_state()
         
         self.word_processor = WordProcessor()
+        self.task_pair_editor = TaskPairEditor(self.word_processor)
         self.task_selector = TaskSelector()
         self.loaded_tasks = []
         self.current_displayed_tasks = []  # Speichert die aktuell angezeigten Aufgaben
@@ -294,6 +298,12 @@ class LEKBastlerGUI:
             command=self.import_tasks_bulk_from_word,
         )
         self.btn_import_tasks_bulk.grid(row=1, column=2, sticky=tk.W, padx=(10, 0), pady=(8, 0))
+        self.btn_edit_task_pair = ttk.Button(
+            file_frame,
+            text="Aufgaben & Lösungen bearbeiten...",
+            command=self.edit_task_solution_pair,
+        )
+        self.btn_edit_task_pair.grid(row=1, column=3, sticky=tk.W, padx=(10, 0), pady=(8, 0))
         self.btn_authoring_help = ttk.Button(
             file_frame,
             text="Eingabehilfe (JSON & Formulierungen)",
@@ -1371,6 +1381,323 @@ class LEKBastlerGUI:
         )
         if filename:
             self.file_path_var.set(filename)
+
+    def edit_task_solution_pair(self):
+        """Öffnet die nicht-destruktive, gekoppelte Aufgaben-/Lösungsbearbeitung."""
+        source_file = Path(self.file_path_var.get().strip())
+        if not source_file.is_file():
+            messagebox.showerror("Datei fehlt", "Bitte laden Sie zuerst eine Aufgabensammlung.")
+            return
+
+        solutions_dir = (_runtime_base_dir() / "data" / "Lösungen").resolve()
+        try:
+            source_file.resolve().relative_to(solutions_dir)
+        except ValueError:
+            pass
+        else:
+            messagebox.showwarning(
+                "Aufgabensammlung wählen",
+                "Bitte laden Sie die Aufgabensammlung, nicht die Lösungsdatei.",
+            )
+            return
+
+        solution_file = self._find_solution_collection(str(source_file))
+        if solution_file is None:
+            messagebox.showwarning(
+                "Keine Lösungsfassung gefunden",
+                "Zur geladenen Aufgabensammlung wurde keine passende Datei in data/Lösungen gefunden. "
+                "Die gemeinsame Bearbeitung wurde nicht gestartet.",
+            )
+            return
+
+        dialog = tk.Toplevel(self.root)
+        dialog.title("Aufgaben und Lösungen gemeinsam bearbeiten")
+        dialog.geometry("760x700")
+        dialog.minsize(680, 600)
+        dialog.transient(self.root)
+
+        ttk.Label(
+            dialog,
+            text=(
+                "Die gesamte Aufgabensammlung und die zugehörige Lösungsfassung werden bearbeitet. "
+                "Es entstehen neue Kopien neben den Originalen; Aufgaben-IDs bleiben unverändert."
+            ),
+            wraplength=720,
+            justify=tk.LEFT,
+        ).pack(fill=tk.X, padx=12, pady=(12, 8))
+        ttk.Label(
+            dialog,
+            text=f"Aufgaben: {source_file.name}\nLösungen: {solution_file.name}",
+            justify=tk.LEFT,
+        ).pack(fill=tk.X, padx=12, pady=(0, 10))
+
+        model_frame = ttk.LabelFrame(dialog, text="Lokales Sprachmodell (Ollama)", padding=8)
+        model_frame.pack(fill=tk.X, padx=12, pady=(0, 8))
+        ttk.Label(model_frame, text="Modellname:").grid(row=0, column=0, sticky=tk.W)
+        model_var = tk.StringVar(value=os.environ.get("LEK_BASTLER_OLLAMA_MODEL", ""))
+        ttk.Entry(model_frame, textvariable=model_var, width=28).grid(
+            row=0, column=1, sticky=tk.W, padx=(8, 16)
+        )
+        ttk.Label(model_frame, text="Ollama-Adresse:").grid(row=0, column=2, sticky=tk.W)
+        host_var = tk.StringVar(
+            value=os.environ.get("LEK_BASTLER_OLLAMA_HOST", "http://127.0.0.1:11434")
+        )
+        ttk.Entry(model_frame, textvariable=host_var, width=30).grid(
+            row=0, column=3, sticky=tk.W, padx=(8, 0)
+        )
+        ttk.Label(
+            model_frame,
+            text="Die Anwendung akzeptiert ausschließlich eine lokale Ollama-Adresse.",
+        ).grid(row=1, column=0, columnspan=4, sticky=tk.W, pady=(6, 0))
+
+        instruction_frame = ttk.LabelFrame(dialog, text="Freitext-Befehl", padding=8)
+        instruction_frame.pack(fill=tk.BOTH, expand=True, padx=12, pady=(0, 8))
+        ttk.Label(
+            instruction_frame,
+            text="Beschreiben Sie die gewünschten inhaltlichen Änderungen. Ollama muss lokal laufen.",
+            wraplength=690,
+        ).pack(fill=tk.X, pady=(0, 6))
+        instruction_text = scrolledtext.ScrolledText(
+            instruction_frame,
+            height=7,
+            wrap=tk.WORD,
+        )
+        instruction_text.pack(fill=tk.BOTH, expand=True)
+
+        guided_frame = ttk.LabelFrame(dialog, text="Geführte Änderungen", padding=8)
+        guided_frame.pack(fill=tk.X, padx=12, pady=(0, 8))
+        shuffle_var = tk.BooleanVar(value=False)
+        ttk.Checkbutton(
+            guided_frame,
+            text="Aufgabengruppen zufällig mischen; Hauptaufgabe und Unteraufgaben zusammenhalten",
+            variable=shuffle_var,
+        ).pack(anchor=tk.W)
+        ttk.Label(
+            guided_frame,
+            text="Textersetzungen, je Zeile: alter Text => neuer Text (werden in Aufgaben und Lösungen ausgeführt)",
+            wraplength=690,
+        ).pack(fill=tk.X, pady=(6, 4))
+        replacement_text = scrolledtext.ScrolledText(
+            guided_frame,
+            height=4,
+            wrap=tk.WORD,
+        )
+        replacement_text.pack(fill=tk.X, expand=True)
+
+        status_var = tk.StringVar(value="Die Originaldateien bleiben unverändert.")
+        ttk.Label(dialog, textvariable=status_var, wraplength=720).pack(
+            fill=tk.X, padx=12, pady=(0, 8)
+        )
+
+        button_frame = ttk.Frame(dialog)
+        button_frame.pack(fill=tk.X, padx=12, pady=(0, 12))
+        preview_button = ttk.Button(button_frame, text="Vorschau erstellen...")
+        preview_button.pack(side=tk.LEFT, padx=(0, 8))
+        close_button = ttk.Button(button_frame, text="Schließen", command=dialog.destroy)
+        close_button.pack(side=tk.LEFT)
+
+        result_queue = queue.Queue()
+        state = {"running": False}
+
+        def _parse_guided_replacements():
+            replacements = []
+            raw_lines = replacement_text.get("1.0", tk.END).splitlines()
+            for line_number, raw_line in enumerate(raw_lines, 1):
+                line = raw_line.strip()
+                if not line:
+                    continue
+                if "=>" not in line:
+                    raise ValueError(
+                        f"Textersetzung in Zeile {line_number} muss das Format "
+                        "'alter Text => neuer Text' haben."
+                    )
+                old_text, new_text = (part.strip() for part in line.split("=>", 1))
+                if not old_text or not new_text:
+                    raise ValueError(
+                        f"Textersetzung in Zeile {line_number} benötigt alten und neuen Text."
+                    )
+                replacements.append({"old": old_text, "new": new_text})
+            return replacements
+
+        def _format_update_preview(prepared):
+            lines = [
+                f"Originale bleiben unverändert. Geplante Kopien:",
+                f"- {prepared.task_output}",
+                f"- {prepared.solution_output}",
+            ]
+            if prepared.attachments:
+                lines.append("- Referenzierte Anlagen:")
+                lines.extend(f"  - {attachment.output}" for attachment in prepared.attachments)
+            lines.extend(["", "Aufgaben-IDs bleiben stabil. Änderungen:"])
+            for change in prepared.changes:
+                if change["kind"] == "rewrite":
+                    lines.extend([
+                        "",
+                        f"Aufgabe {change['task_id']} / {change['side']} / {change['field']}:",
+                        f"Vorher: {change['old']}",
+                        f"Nachher: {change['new']}",
+                    ])
+                elif change["kind"] == "replacement":
+                    lines.extend([
+                        "",
+                        f"Ersetzung: {change['old']} => {change['new']}",
+                        f"Treffer in Sammlungen und Anlagen: {change['count']}",
+                    ])
+                elif change["kind"] == "shuffle":
+                    lines.extend([
+                        "",
+                        "Zufällige Reihenfolge der Hauptaufgabengruppen:",
+                        ", ".join(change["groups"]),
+                        "Neue Aufgabenreihenfolge:",
+                        ", ".join(change["ids"]),
+                    ])
+
+            lines.extend([
+                "",
+                "Eingebettete Bilder bleiben erhalten, ihr Text wird jedoch nicht bearbeitet.",
+                "Bitte prüfen Sie die erzeugten Word-Kopien anschließend fachlich.",
+                "Sprachmodell-Ausgaben sind Vorschläge und können Fehler enthalten.",
+            ])
+            return "\n".join(lines)
+
+        def _show_preview(prepared):
+            preview = tk.Toplevel(dialog)
+            preview.title("Vorschau der gekoppelten Änderungen")
+            preview.geometry("860x650")
+            preview.transient(dialog)
+
+            preview_content = scrolledtext.ScrolledText(
+                preview,
+                wrap=tk.WORD,
+                width=100,
+                height=32,
+            )
+            preview_content.pack(fill=tk.BOTH, expand=True, padx=10, pady=10)
+            preview_content.insert(tk.END, _format_update_preview(prepared))
+            preview_content.configure(state=tk.DISABLED)
+
+            preview_buttons = ttk.Frame(preview)
+            preview_buttons.pack(fill=tk.X, padx=10, pady=(0, 10))
+
+            def _save_copies():
+                try:
+                    output_paths = self.task_pair_editor.save(prepared)
+                except Exception as error:
+                    messagebox.showerror(
+                        "Kopieren fehlgeschlagen",
+                        f"Die Originale blieben unverändert.\n\n{error}",
+                        parent=preview,
+                    )
+                    return
+
+                messagebox.showinfo(
+                    "Kopien erstellt",
+                    "Die bearbeiteten Sammlungen und Anlagen wurden erstellt:\n\n"
+                    + "\n".join(output_paths),
+                    parent=preview,
+                )
+                preview.destroy()
+                dialog.destroy()
+
+            ttk.Button(
+                preview_buttons,
+                text="Kopien erstellen",
+                command=_save_copies,
+            ).pack(side=tk.LEFT, padx=(0, 8))
+            ttk.Button(
+                preview_buttons,
+                text="Abbrechen",
+                command=preview.destroy,
+            ).pack(side=tk.LEFT)
+            preview.grab_set()
+
+        def _poll_prepare_result():
+            try:
+                prepared, error = result_queue.get_nowait()
+            except queue.Empty:
+                dialog.after(150, _poll_prepare_result)
+                return
+
+            state["running"] = False
+            preview_button.configure(state=tk.NORMAL)
+            close_button.configure(state=tk.NORMAL)
+            if error is not None:
+                status_var.set("Vorschau konnte nicht erstellt werden.")
+                messagebox.showerror(
+                    "Änderungsplan fehlgeschlagen",
+                    str(error),
+                    parent=dialog,
+                )
+                return
+
+            status_var.set("Vorschau bereit. Noch wurden keine Dateien gespeichert.")
+            _show_preview(prepared)
+
+        def _start_preview():
+            if state["running"]:
+                return
+
+            instruction = instruction_text.get("1.0", tk.END).strip()
+            try:
+                replacements = _parse_guided_replacements()
+            except ValueError as error:
+                messagebox.showerror("Ungültige Textersetzung", str(error), parent=dialog)
+                return
+
+            if not instruction and not shuffle_var.get() and not replacements:
+                messagebox.showwarning(
+                    "Keine Änderungen ausgewählt",
+                    "Geben Sie einen Befehl ein oder wählen Sie eine geführte Änderung.",
+                    parent=dialog,
+                )
+                return
+            if instruction and not model_var.get().strip():
+                messagebox.showwarning(
+                    "Modellname fehlt",
+                    "Geben Sie ein lokal installiertes Ollama-Modell an.",
+                    parent=dialog,
+                )
+                return
+
+            request_options = {
+                "task_source": str(source_file),
+                "solution_source": str(solution_file),
+                "instruction": instruction,
+                "model": model_var.get().strip(),
+                "ollama_host": host_var.get().strip(),
+                "shuffle_groups": shuffle_var.get(),
+                "replacements": replacements,
+            }
+            state["running"] = True
+            preview_button.configure(state=tk.DISABLED)
+            close_button.configure(state=tk.DISABLED)
+            status_var.set(
+                "Änderungsplan wird erstellt. Bei einem Sprachmodell-Befehl kann dies etwas dauern..."
+            )
+
+            def _worker():
+                try:
+                    prepared = self.task_pair_editor.prepare(**request_options)
+                    result_queue.put((prepared, None))
+                except Exception as error:
+                    result_queue.put((None, error))
+
+            threading.Thread(target=_worker, daemon=True).start()
+            dialog.after(150, _poll_prepare_result)
+
+        def _close_dialog():
+            if state["running"]:
+                messagebox.showwarning(
+                    "Änderungsplan läuft",
+                    "Bitte warten Sie, bis die lokale Verarbeitung abgeschlossen ist.",
+                    parent=dialog,
+                )
+                return
+            dialog.destroy()
+
+        preview_button.configure(command=_start_preview)
+        dialog.protocol("WM_DELETE_WINDOW", _close_dialog)
+        dialog.grab_set()
     
     def load_tasks(self, allow_title_migration_prompt=True):
         """Lädt Aufgaben aus der ausgewählten Word-Datei"""
@@ -3074,6 +3401,92 @@ class LEKBastlerGUI:
         # Fallback ohne Session
         self._perform_export(current_displayed_tasks, f"alle {len(current_displayed_tasks)} Aufgabe(n)")
     
+    def _find_solution_collection(self, source_file):
+        """Findet die Lösungsfassung, die zur geladenen Aufgabensammlung gehört."""
+        solutions_dir = _runtime_base_dir() / "data" / "Lösungen"
+        source_stem = Path(source_file).stem
+        candidate_stems = []
+
+        if source_stem.startswith("Aufgaben_"):
+            candidate_stems.append(f"Lösungen_{source_stem[len('Aufgaben_'):]}")
+
+        candidate_stems.append(source_stem)
+        if not source_stem.startswith("Lösungen_"):
+            candidate_stems.append(f"Lösungen_{source_stem}")
+
+        for stem in dict.fromkeys(candidate_stems):
+            candidate = solutions_dir / f"{stem}.docx"
+            if candidate.is_file():
+                return candidate
+
+        return None
+
+    @staticmethod
+    def _task_has_solution_content(task):
+        """Erkennt vorhandene Hinweise oder explizit markierte Antworten."""
+        content = "\n".join(str(line or "") for line in (task.get("content") or []))
+        if any(marker in content for marker in ("☒", "☑", "✓", "✔")):
+            return True
+
+        for item in (task.get("content") or []):
+            line = str(item or "").strip()
+            if not line.lower().startswith("hinweis:"):
+                continue
+            hint = line.split(":", 1)[1].strip()
+            if hint and "☐" not in hint:
+                return True
+
+        return False
+
+    def _build_solution_export_tasks(self, tasks_to_export, source_file):
+        """Kombiniert die gewählten Aufgaben mit verfügbaren Lösungen."""
+        solution_file = self._find_solution_collection(source_file)
+        solution_tasks = []
+        if solution_file:
+            solution_tasks = self.word_processor.extract_tasks(str(solution_file))
+
+        solutions_by_id = {}
+        for task in solution_tasks:
+            task_id = str(task.get("id") or "").strip()
+            if task_id:
+                solutions_by_id.setdefault(task_id, []).append(task)
+
+        solution_export_tasks = []
+        missing_solutions = []
+        for task in tasks_to_export:
+            task_id = str(task.get("id") or "").strip()
+            candidates = solutions_by_id.get(task_id, [])
+            matching_task = next(
+                (candidate for candidate in candidates if candidate.get("title") == task.get("title")),
+                candidates[0] if candidates else None,
+            )
+
+            if matching_task and (
+                matching_task.get("content") != task.get("content")
+                or self._task_has_solution_content(matching_task)
+            ):
+                solution_export_tasks.append(matching_task)
+            elif self._task_has_solution_content(task):
+                solution_export_tasks.append(task)
+            else:
+                solution_export_tasks.append(task)
+                missing_solutions.append(task)
+
+        return solution_export_tasks, missing_solutions
+
+    @staticmethod
+    def _solution_output_path(lek_output_file):
+        """Ermittelt einen freien Dateinamen für den zusätzlichen Lösungsexport."""
+        lek_path = Path(lek_output_file)
+        solution_path = lek_path.with_name(f"{lek_path.stem}_Lösung{lek_path.suffix}")
+        suffix = 2
+        while solution_path.exists():
+            solution_path = lek_path.with_name(
+                f"{lek_path.stem}_Lösung_{suffix}{lek_path.suffix}"
+            )
+            suffix += 1
+        return str(solution_path)
+
     def _perform_export(self, tasks_to_export, description):
         """
         Führt den eigentlichen Export durch
@@ -3238,9 +3651,56 @@ class LEKBastlerGUI:
             try:
                 # LEK-Thema an WordProcessor weitergeben
                 self.word_processor.create_document_from_tasks(tasks_to_export, output_file, self.lek_theme)
-                messagebox.showinfo("Erfolg", f"{description} erfolgreich in '{output_file}' gespeichert.")
             except Exception as e:
                 messagebox.showerror("Fehler", f"Fehler beim Speichern: {str(e)}")
+                return
+
+            try:
+                source_file = self.file_path_var.get()
+                solution_tasks, missing_solutions = self._build_solution_export_tasks(
+                    tasks_to_export,
+                    source_file,
+                )
+                solution_file = self._solution_output_path(output_file)
+                self.word_processor.create_document_from_tasks(
+                    solution_tasks,
+                    solution_file,
+                    self.lek_theme,
+                )
+            except Exception as e:
+                messagebox.showerror(
+                    "Lösungs-LEK fehlgeschlagen",
+                    f"{description} wurde als LEK gespeichert:\n{output_file}\n\n"
+                    f"Die separate Lösungs-LEK konnte nicht erstellt werden:\n{str(e)}",
+                )
+                return
+
+            if missing_solutions:
+                missing_labels = []
+                for task in missing_solutions[:10]:
+                    number = self._task_number_label(task)
+                    task_id = str(task.get("id") or "").strip()
+                    if task_id and task_id != number:
+                        missing_labels.append(f"{number} (ID {task_id})")
+                    else:
+                        missing_labels.append(number if number != "-" else task_id or "?")
+                missing_details = "\n".join(f"- {label}" for label in missing_labels)
+                if len(missing_solutions) > 10:
+                    missing_details += f"\n- ... (+{len(missing_solutions) - 10} weitere)"
+                messagebox.showwarning(
+                    "Lösungen teilweise nicht vorhanden",
+                    f"{description} wurde als LEK gespeichert:\n{output_file}\n\n"
+                    f"Die Lösungs-LEK wurde erstellt:\n{solution_file}\n\n"
+                    f"Für {len(missing_solutions)} Aufgabe(n) wurde keine Lösung gefunden. "
+                    "Diese Aufgaben sind in der Lösungs-LEK ohne Lösung enthalten:\n"
+                    f"{missing_details}",
+                )
+            else:
+                messagebox.showinfo(
+                    "Erfolg",
+                    f"{description} erfolgreich erstellt:\n{output_file}\n\n"
+                    f"Separate Lösungs-LEK:\n{solution_file}",
+                )
     
     def export_selection(self):
         """Exportiert die ausgewählten Aufgaben in eine neue Word-Datei (Legacy-Methode)"""

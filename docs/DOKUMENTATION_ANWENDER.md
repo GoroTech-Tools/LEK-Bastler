@@ -16,7 +16,7 @@ Mit dem LEK-Bastler erstellen Sie aus vorbereiteten Aufgaben-Worddateien schnell
 1. Python-Umgebung vorbereiten
 2. Anwendung starten über `src/main.py`
 
-Hinweis zum aktuellen Stand: Version **1.0**.
+Hinweis zum aktuellen Stand: Version **1.1**.
 
 ## 3. Typischer Ablauf
 
@@ -30,24 +30,48 @@ Hinweis zum aktuellen Stand: Version **1.0**.
 
 Die vorgeschlagenen Dateinamen werden automatisch erzeugt und können bei Bedarf geändert werden.
 
-### Separate Lösung erstellen
+### Separate Lösungs-LEK
 
-Für Auftragssteuerung und -koordination und für Personalwirtschaft liegt jeweils eine separate Lösungsfassung
-unter `data/Lösungen/`. Die zugehörigen Aufgaben- und Lösungsdateien enthalten derzeit dieselben Aufgaben-IDs
-(17 bzw. 36); die Lösungsfassungen ergänzen Antworten im Feld „Lösungsmöglichkeit/Hinweis“.
+Bei jedem LEK-Export erstellt die GUI automatisch eine separate Lösungs-LEK im selben Ordner. Der Dateiname
+erhält den Zusatz `_Lösung` (bei bereits vorhandenem Namen eine fortlaufende Nummer). Die Lösungsfassung wird
+anhand des Dateinamens in `data/Lösungen/` gesucht: `Aufgaben_<Name>.docx` wird mit
+`Lösungen_<Name>.docx` abgeglichen; ansonsten wird zuerst eine gleichnamige Datei und danach
+`Lösungen_<Name>.docx` gesucht.
 
-1. Zunächst die LEK aus der passenden Datei unter `data/Aufgaben/` exportieren.
-2. Die `.txt`-Protokolldatei mit den verwendeten Aufgabennummern aufbewahren.
-3. Über **Datei wählen & laden...** zur Lösungsdatei unter `data/Lösungen/` wechseln.
-4. Dieselben Aufgaben anhand des Protokolls auswählen und freigeben. Aufgabenfamilien werden wie beim LEK-Export gemeinsam behandelt.
-5. Vorschau und Export als separate, eindeutig benannte Lösungsdatei erstellen; die LEK nicht überschreiben.
-6. Nummern und Inhalte beider Exporte in Word fachlich vergleichen. Insbesondere Markierungen und Formatierungen
-   richtiger Antworten prüfen: Die Textvorschau zeigt keine Farben oder sonstigen visuellen Hervorhebungen.
+Die Aufgaben der Lösungs-LEK entsprechen der Auswahl der LEK. Lösungen werden anhand der Aufgaben-ID
+übernommen. Fehlt für eine Aufgabe eine Lösung, erscheint nach dem Export eine Warnung; die Aufgabe bleibt
+trotzdem in der Lösungs-LEK enthalten, jedoch ohne die fehlende Lösung. Prüfen Sie beide Word-Dateien fachlich,
+insbesondere Markierungen und Formatierungen richtiger Antworten: Die Textvorschau zeigt keine Farben oder
+sonstigen visuellen Hervorhebungen.
 
-Es gibt keine automatische Zuordnung, Synchronisierung oder gleichzeitige Erstellung von Aufgaben und Lösungen.
-Änderungen an einer Datei müssen deshalb gegebenenfalls in der anderen nachgeführt werden. Antworten im
-Hinweisfeld werden auch in eine LEK übernommen, wenn versehentlich die Lösungsdatei geladen wird.
+Änderungen an einer Aufgaben- oder Lösungsdatei müssen weiterhin gegebenenfalls in der jeweils anderen
+nachgeführt werden. Antworten im Hinweisfeld werden auch in eine LEK übernommen, wenn versehentlich eine
+Lösungsdatei als Aufgabenquelle geladen wird.
 Die Lösungsdatei ist im Repository sowie in EXE und Release-ZIP enthalten und daher nicht vertraulich.
+
+### Aufgaben und Lösungen gemeinsam bearbeiten
+
+Laden Sie eine Aufgabensammlung und wählen Sie **Aufgaben & Lösungen bearbeiten...**. Die Funktion erwartet
+eine passende Lösungsdatei mit denselben Aufgaben-IDs. Sie bietet einen Freitext-Befehl über ein lokales
+Ollama-Modell sowie geführte Änderungen: Aufgabengruppen zufällig mischen oder Textersetzungen im Format
+`alter Text => neuer Text` eingeben. Hauptaufgaben und Unteraufgaben bleiben zusammen; IDs werden nicht geändert.
+
+Für Freitext-Befehle muss Ollama lokal laufen und das gewünschte Modell installiert sein (`ollama pull <Modell>`).
+Die Anwendung sendet Dokumentinhalte ausschließlich an eine lokale Ollama-Adresse; externe Hosts und
+Weiterleitungen werden blockiert. Referenzierte Word-Anlagen werden mitbearbeitet, als Kopien gespeichert
+und in den bearbeiteten Sammlungen neu verknüpft.
+
+Für eine vereinfachte Einrichtung steht zusätzlich `LEK-Bastler_<Version>_KI-Setup.zip` bereit. Entpacken Sie
+das Paket und starten Sie `Install-LEK-Bastler-KI.cmd`. Es enthält LEK-Bastler und richtet die Anwendung für den
+aktuellen Windows-Benutzer ein. Ollama und das Modell Qwen3 4B werden heruntergeladen; anschließend wird eine
+Desktop-Verknüpfung angelegt.
+Für die Ersteinrichtung werden Internet und mehrere Gigabyte freier Speicherplatz benötigt. Danach läuft die
+KI-Verarbeitung lokal; starten Sie die Anwendung über **LEK-Bastler mit KI**.
+
+Vor dem Speichern zeigt die GUI eine Vorschau. Erst nach Bestätigung entstehen Dateien mit dem Zusatz
+`_bearbeitet` neben den Originalen; vorhandene Dateien werden nicht überschrieben. Prüfen Sie insbesondere
+fachliche Änderungen des Sprachmodells vor der Verwendung. Eingebettete Bilder bleiben erhalten, aber
+Text innerhalb von Bildern wird nicht bearbeitet.
 
 **Personalwirtschaft, Aufgabe 37:** Die Lösungsfassung verweist auf die mitgelieferte Datei
 `data/Lösungen/Entgeltabrechnung.docx`. Sie wird beim Export automatisch eingebettet; ein Kopieren ist nicht nötig.

@@ -27,6 +27,10 @@ Der aktuelle Versionsstand wird über `src/build_version_info.txt` und die GitHu
 2. Entpacken Sie das Archiv
 3. Führen Sie `LEK-Bastler_<Version>.exe` aus
 
+Für die optionale KI-Bearbeitung gibt es zusätzlich `LEK-Bastler_<Version>_KI-Setup.zip`. Das Setup installiert
+die Anwendung für den aktuellen Windows-Benutzer und lädt Ollama sowie Qwen3 4B herunter; dafür werden Internet
+und mehrere Gigabyte freier Speicherplatz benötigt.
+
 ### Option 2: Python-Version
 
 1. Python 3.13+ installieren

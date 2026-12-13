@@ -8,7 +8,7 @@
 - Selektion: `src/task_selector.py`
 - Anwendungssymbol: `src/app_icon.ico`
 
-Aktueller Versionsstand: **1.0**.
+Aktueller Versionsstand: **1.1**.
 
 ## 2. Build-Konfiguration
 
@@ -25,6 +25,8 @@ Aktueller Versionsstand: **1.0**.
   - Erzeugt versionierten Deploy-Ordner `dist/LEK-Bastler_<Version>`
   - Erzeugt versionierte EXE `LEK-Bastler_<Version>.exe`
   - Erzeugt versioniertes ZIP in `release/LEK-Bastler_<Version>.zip`
+  - Erzeugt ein optionales Setup-ZIP mit Anwendung und Installationsskripten:
+    `release/LEK-Bastler_<Version>_KI-Setup.zip`
   - Nutzt .NET-ZIP-Erstellung (`ZipFile.CreateFromDirectory`) für zuverlässige Inhalte
 
 ## 3. Pfadkonzept
@@ -62,8 +64,17 @@ Zusätzlich werden die ImportSession-/Wizard-Kopplung sowie der Regressionseinst
   - Punkte (optional)
 - Die Textvorschau liest auch Absätze in verschachtelten Tabellen und Inhaltssteuerelementen; visuelle
   Hervorhebungen wie Farben sind nur im Word-Export prüfbar.
-- Lösungsdateien sind eigenständige strukturierte Quellen. Der Import ordnet sie nicht automatisch einer
-  Aufgabensammlung zu; das Hinweisfeld wird wie bei Aufgaben in Vorschau und Export übernommen.
+- Lösungsdateien sind eigenständige strukturierte Quellen. Beim Export sucht `src/main.py` anhand des
+  Sammlungsdateinamens die passende Lösungsfassung und übernimmt Antworten anhand der Aufgaben-ID.
+  Aufgaben ohne erkannte Lösung bleiben in der separaten Lösungs-LEK enthalten; die GUI warnt nach dem Export.
+- `src/task_pair_editor.py` erstellt gekoppelte Bearbeitungspläne für Sammlungen mit identischen Aufgaben-IDs.
+  Sie kann Gruppen aus Haupt-/Unteraufgaben synchron mischen, geführte Ersetzungen und lokale Ollama-
+  Überarbeitungen auf beide Sammlungen anwenden, referenzierte Anlagen kopieren und neu verknüpfen sowie
+  bestätigte Ausgaben als neue Dateien speichern. Ollama-Aufrufe sind auf localhost beschränkt.
+- `tools/Install-LEK-Bastler-KI.ps1` erstellt aus dem kleinen Release-KI-Setup eine benutzerspezifische
+  Installation mit passendem LEK-Bastler-Release, Ollama und lokal heruntergeladenem Qwen3-4B-Modell.
+  `tools/Start-LEK-Bastler-KI.ps1` startet Ollama nur während der GUI-Sitzung und setzt Modell und Host für
+  den Editor über Umgebungsvariablen.
 - Die Schritt-3-`Gesamtausgabe prüfen`-Vorschau in `src/main.py` nutzt dieselbe zentrale Fließtext-Logik wie der Exportpfad in `src/word_processor.py`.
 - Ein zusätzlicher Delta-Check markiert fehlende optionale Blöcke transparent, ohne den Exportinhalt künstlich zu verändern.
 - Der Exportpfad `create_document_from_tasks(...)` erzeugt nach dem Speichern zusätzlich über `_write_lek_export_protocol(...)` eine gleichnamige `.txt`-Datei mit Aufgabennummernliste.

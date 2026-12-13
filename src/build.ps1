@@ -57,6 +57,8 @@ $VersionedExePath = Join-Path $DeployDir $VersionedExeName
 $ReleaseDir = 'release'
 $ReleaseZipName = "$DeployFolderName.zip"
 $ReleaseZipPath = Join-Path $ReleaseDir $ReleaseZipName
+$AiSetupZipName = "LEK-Bastler_${Version}_KI-Setup.zip"
+$AiSetupZipPath = Join-Path $ReleaseDir $AiSetupZipName
 
 $DocsFilesToExcludeFromRelease = @(
     'CHANGELOG.md',
@@ -148,6 +150,12 @@ function Update-VersionReferences {
                 'release/LEK-Bastler_[0-9]+\.[0-9]+(?:\.[0-9]+)?\.zip',
                 "release/$ReleaseZipName"
             )
+
+            $newContent = [regex]::Replace(
+                $newContent,
+                'release/LEK-Bastler_[0-9]+\.[0-9]+(?:\.[0-9]+)?_KI-Setup\.zip',
+                "release/$AiSetupZipName"
+            )
         }
 
         if ($path -like '*RELEASE_NOTES_v*.md') {
@@ -183,7 +191,13 @@ function Update-VersionReferences {
                 "release/$ReleaseZipName"
             )
 
-            $downloadSection = "## Download`r`n`r`n- [ZIP direkt herunterladen](https://github.com/GoroTech-Tools/LEK-Bastler/releases/download/v$Version/$ReleaseZipName)"
+            $newContent = [regex]::Replace(
+                $newContent,
+                'release/LEK-Bastler_[0-9]+\.[0-9]+(?:\.[0-9]+)?_KI-Setup\.zip',
+                "release/$AiSetupZipName"
+            )
+
+            $downloadSection = "## Download`r`n`r`n- [Standard-ZIP herunterladen](https://github.com/GoroTech-Tools/LEK-Bastler/releases/download/v$Version/$ReleaseZipName)`r`n- [KI-Setup herunterladen](https://github.com/GoroTech-Tools/LEK-Bastler/releases/download/v$Version/$AiSetupZipName)"
             $downloadHeading = [regex]::Match(
                 $newContent,
                 '(?ms)^##\s+Download\s*\r?\n.*?(?=^##\s|\z)'
@@ -376,6 +390,17 @@ Add-Type -AssemblyName System.IO.Compression.FileSystem
 )
 Write-Host "   $ReleaseZipName" -ForegroundColor DarkGray
 
+# ─── Schritt 6a: Kleines KI-Setup-Paket erzeugen ────────────────────────────
+Write-Host "`n4a. KI-Setup-Paket wird erstellt..." -ForegroundColor Yellow
+& $VenvPython tools\build_ai_setup_package.py `
+    --version $Version `
+    --deploy-dir $DeployDir `
+    --output $AiSetupZipPath
+if ($LASTEXITCODE -ne 0 -or -not (Test-Path $AiSetupZipPath)) {
+    throw 'Das KI-Setup-Paket konnte nicht erstellt werden.'
+}
+Write-Host "   $AiSetupZipName" -ForegroundColor DarkGray
+
 # ─── Schritt 7: Release Notes erzeugen ───────────────────────────────────────
 Write-Host "`n5. Release Notes werden erstellt..." -ForegroundColor Yellow
 $ReleaseNotesName = "RELEASE_NOTES_v$Version.md"
@@ -392,12 +417,14 @@ if (-not (Test-Path $ReleaseNotesPath)) {
         ""
         "## Download"
         ""
-        "- [ZIP direkt herunterladen](https://github.com/GoroTech-Tools/LEK-Bastler/releases/download/v$Version/$ReleaseZipName)"
+        "- [Standard-ZIP herunterladen](https://github.com/GoroTech-Tools/LEK-Bastler/releases/download/v$Version/$ReleaseZipName)"
+        "- [KI-Setup herunterladen](https://github.com/GoroTech-Tools/LEK-Bastler/releases/download/v$Version/$AiSetupZipName)"
         ""
         "## Artefakte"
         ""
         "- dist/$DeployFolderName/$VersionedExeName"
         "- release/$ReleaseZipName"
+        "- release/$AiSetupZipName"
         "- release/$ReleaseNotesName"
     ) | Set-Content -Path $ReleaseNotesPath -Encoding UTF8
     Write-Host "   $ReleaseNotesName" -ForegroundColor DarkGray
@@ -412,7 +439,9 @@ Write-Host "Version            : $Version" -ForegroundColor Cyan
 Write-Host "Deploy-Verzeichnis : $DeployDir" -ForegroundColor Cyan
 Write-Host "EXE-Datei          : $VersionedExeName ($exeSize MB)" -ForegroundColor Cyan
 $zipSize = [math]::Round((Get-Item $ReleaseZipPath).Length / 1MB, 1)
+$aiSetupZipSize = [math]::Round((Get-Item $AiSetupZipPath).Length / 1MB, 1)
 Write-Host "Release-ZIP        : $ReleaseZipPath ($zipSize MB)" -ForegroundColor Cyan
+Write-Host "KI-Setup-ZIP       : $AiSetupZipPath ($aiSetupZipSize MB)" -ForegroundColor Cyan
 Write-Host "Release Notes      : $ReleaseNotesPath" -ForegroundColor Cyan
 $deployFiles = (Get-ChildItem $DeployDir -Recurse -File).Count
 Write-Host "Dateien gesamt     : $deployFiles" -ForegroundColor Cyan

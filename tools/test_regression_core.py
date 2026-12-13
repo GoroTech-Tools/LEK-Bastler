@@ -1,3 +1,4 @@
+import json
 import os
 import runpy
 import shutil
@@ -8,6 +9,7 @@ from copy import deepcopy
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
+from zipfile import ZipFile
 
 from docx import Document
 from docx.oxml import OxmlElement
@@ -22,6 +24,33 @@ if SRC not in sys.path:
 from word_processor import WordProcessor
 from import_wizard import ImportSession, is_blocking_warning
 from main import LEKBastlerGUI
+from task_pair_editor import TaskPairEditor
+from build_ai_setup_package import create_ai_setup_package
+
+
+class AiSetupPackageTests(unittest.TestCase):
+    def test_setup_zip_contains_matching_app_and_installer_version(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            deploy_dir = root / 'deploy'
+            (deploy_dir / 'data' / 'Lösungen').mkdir(parents=True)
+            (deploy_dir / 'LEK-Bastler_9.4.exe').write_bytes(b'app binary')
+            solution = deploy_dir / 'data' / 'Lösungen' / 'Aufgabe.docx'
+            solution.write_bytes(b'solution document')
+            output_path = root / 'release' / 'LEK-Bastler_9.4_KI-Setup.zip'
+
+            create_ai_setup_package('9.4', deploy_dir, output_path)
+
+            with ZipFile(output_path) as package:
+                names = set(package.namelist())
+                self.assertIn('LEK-Bastler_9.4.exe', names)
+                self.assertIn('data/Lösungen/Aufgabe.docx', names)
+                self.assertIn('Start-LEK-Bastler-KI.ps1', names)
+                self.assertNotIn('ollama/ollama.exe', names)
+                installer = package.read('Install-LEK-Bastler-KI.ps1').decode('utf-8')
+                self.assertIn("$appVersion = '9.4'", installer)
+                self.assertNotIn('__APP_VERSION__', installer)
+                self.assertEqual(package.read('data/Lösungen/Aufgabe.docx'), b'solution document')
 
 
 class RegressionCoreTests(unittest.TestCase):
@@ -39,6 +68,23 @@ class RegressionCoreTests(unittest.TestCase):
             row = table.add_row()
             row.cells[0].text = key
             row.cells[1].text = value
+        doc.save(path)
+
+    def _make_collection_doc(self, path, tasks):
+        doc = Document()
+        for task_id, title, prompt, hint in tasks:
+            table = doc.add_table(rows=0, cols=2)
+            for key, value in [
+                ('ID', task_id),
+                ('Titel', title),
+                ('Kategorie', 'Demo'),
+                ('Aufgabenstellung (Pflicht)', prompt),
+                ('Lösungsmöglichkeit/Hinweis (optional)', hint),
+                ('Schwierigkeitsgrad', 'mittel'),
+            ]:
+                row = table.add_row()
+                row.cells[0].text = key
+                row.cells[1].text = value
         doc.save(path)
 
     def _extract_first_task(self, path):
@@ -198,6 +244,414 @@ class RegressionCoreTests(unittest.TestCase):
                     self.assertNotIn(answer, text)
                 else:
                     self.assertIn(answer, text)
+
+    def test_solution_export_matches_ids_and_keeps_tasks_without_answers(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            source = root / 'data' / 'Aufgaben' / 'Aufgaben_Demo.docx'
+            solution = root / 'data' / 'Lösungen' / 'Lösungen_Demo.docx'
+            source.parent.mkdir(parents=True)
+            solution.parent.mkdir(parents=True)
+            self._make_collection_doc(source, [
+                ('D-001', 'Erste Aufgabe', 'Aufgabe eins', ''),
+                ('D-002', 'Zweite Aufgabe', 'Aufgabe zwei', ''),
+            ])
+            self._make_collection_doc(solution, [
+                ('D-001', 'Erste Aufgabe', 'Aufgabe eins', 'Antwort eins'),
+                ('D-002', 'Zweite Aufgabe', 'Aufgabe zwei', ''),
+            ])
+            tasks = self.wp.extract_tasks(str(source))
+            gui = LEKBastlerGUI.__new__(LEKBastlerGUI)
+            gui.word_processor = self.wp
+
+            with patch('main._runtime_base_dir', return_value=root):
+                solution_tasks, missing = gui._build_solution_export_tasks(tasks, str(source))
+
+            self.assertEqual(len(solution_tasks), 2)
+            self.assertIn('Antwort eins', '\n'.join(solution_tasks[0]['content']))
+            self.assertEqual(solution_tasks[1]['content'], tasks[1]['content'])
+            self.assertEqual([task['id'] for task in missing], ['D-002'])
+
+    def test_lek_export_also_creates_separate_solution_file(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            source = root / 'data' / 'Aufgaben' / 'Aufgaben_Demo.docx'
+            solution = root / 'data' / 'Lösungen' / 'Lösungen_Demo.docx'
+            output = root / 'data' / 'LEKs' / 'LEK_Demo.docx'
+            source.parent.mkdir(parents=True)
+            solution.parent.mkdir(parents=True)
+            self._make_collection_doc(source, [
+                ('D-001', 'Erste Aufgabe', 'Aufgabe eins', ''),
+            ])
+            self._make_collection_doc(solution, [
+                ('D-001', 'Erste Aufgabe', 'Aufgabe eins', 'Antwort eins'),
+            ])
+            tasks = self.wp.extract_tasks(str(source))
+            gui = LEKBastlerGUI.__new__(LEKBastlerGUI)
+            gui.word_processor = self.wp
+            gui.file_path_var = SimpleNamespace(get=lambda: str(source))
+            gui.lek_theme = 'Demo'
+            gui._rule_value = lambda _key, default=None: False
+            gui._difficulty_allowed_values = lambda: ['leicht', 'mittel', 'schwer']
+
+            with (
+                patch('main._runtime_base_dir', return_value=root),
+                patch('main.messagebox.askyesno', return_value=True),
+                patch('main.messagebox.showinfo') as showinfo,
+                patch('main.messagebox.showwarning') as showwarning,
+                patch('main.messagebox.showerror') as showerror,
+                patch('main.filedialog.asksaveasfilename', return_value=str(output)),
+                patch.object(self.wp, 'create_document_from_tasks') as create_document,
+            ):
+                gui._perform_export(tasks, '1 Aufgabe')
+
+            self.assertEqual(create_document.call_count, 2)
+            self.assertEqual(create_document.call_args_list[0].args[1], str(output))
+            solution_output = root / 'data' / 'LEKs' / 'LEK_Demo_Lösung.docx'
+            self.assertEqual(create_document.call_args_list[1].args[1], str(solution_output))
+            self.assertIn(
+                'Antwort eins',
+                '\n'.join(create_document.call_args_list[1].args[0][0]['content']),
+            )
+            showinfo.assert_called_once()
+            showwarning.assert_not_called()
+            showerror.assert_not_called()
+
+    def test_lek_export_warns_but_keeps_tasks_without_answers(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            source = root / 'data' / 'Aufgaben' / 'Aufgaben_Demo.docx'
+            solution = root / 'data' / 'Lösungen' / 'Lösungen_Demo.docx'
+            output = root / 'data' / 'LEKs' / 'LEK_Demo.docx'
+            source.parent.mkdir(parents=True)
+            solution.parent.mkdir(parents=True)
+            self._make_collection_doc(source, [
+                ('D-001', 'Erste Aufgabe', 'Aufgabe eins', ''),
+                ('D-002', 'Zweite Aufgabe', 'Aufgabe zwei', ''),
+            ])
+            self._make_collection_doc(solution, [
+                ('D-001', 'Erste Aufgabe', 'Aufgabe eins', 'Antwort eins'),
+            ])
+            tasks = self.wp.extract_tasks(str(source))
+            gui = LEKBastlerGUI.__new__(LEKBastlerGUI)
+            gui.word_processor = self.wp
+            gui.file_path_var = SimpleNamespace(get=lambda: str(source))
+            gui.lek_theme = 'Demo'
+            gui._rule_value = lambda _key, default=None: False
+            gui._difficulty_allowed_values = lambda: ['leicht', 'mittel', 'schwer']
+
+            with (
+                patch('main._runtime_base_dir', return_value=root),
+                patch('main.messagebox.askyesno', return_value=True),
+                patch('main.messagebox.showinfo') as showinfo,
+                patch('main.messagebox.showwarning') as showwarning,
+                patch('main.messagebox.showerror') as showerror,
+                patch('main.filedialog.asksaveasfilename', return_value=str(output)),
+                patch.object(self.wp, 'create_document_from_tasks') as create_document,
+            ):
+                gui._perform_export(tasks, '2 Aufgaben')
+
+            self.assertEqual(create_document.call_count, 2)
+            solution_tasks = create_document.call_args_list[1].args[0]
+            self.assertEqual(len(solution_tasks), 2)
+            self.assertEqual(solution_tasks[1]['content'], tasks[1]['content'])
+            showwarning.assert_called_once()
+            self.assertIn('D-002', showwarning.call_args.args[1])
+            showinfo.assert_not_called()
+            showerror.assert_not_called()
+
+    def test_pair_editor_keeps_ids_and_reorders_groups_in_both_copies(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            task_source = root / 'Aufgaben_Demo.docx'
+            solution_source = root / 'Lösungen_Demo.docx'
+            task_rows = [
+                ('1.0', 'Gruppe eins', 'Alpha 10 - Einführung', ''),
+                ('1.1', 'Aufgabe eins a', 'Alpha 10 - Teilaufgabe', ''),
+                ('2.0', 'Gruppe zwei', 'Alpha 10 - Einführung', ''),
+                ('2.1', 'Aufgabe zwei a', 'Alpha 10 - Teilaufgabe', ''),
+            ]
+            solution_rows = [
+                (task_id, title, prompt, f'Antwort Alpha 10 für {task_id}')
+                for task_id, title, prompt, _hint in task_rows
+            ]
+            self._make_collection_doc(task_source, task_rows)
+            self._make_collection_doc(solution_source, solution_rows)
+            editor = TaskPairEditor(self.wp)
+
+            class ReverseShuffle:
+                @staticmethod
+                def shuffle(groups):
+                    groups.reverse()
+
+            with patch('task_pair_editor.random.SystemRandom', return_value=ReverseShuffle()):
+                prepared = editor.prepare(
+                    task_source,
+                    solution_source,
+                    shuffle_groups=True,
+                    replacements=[
+                        {'old': 'Alpha', 'new': 'Beta'},
+                        {'old': '10', 'new': '20'},
+                    ],
+                )
+
+            output_paths = editor.save(prepared)
+            self.assertEqual(len(output_paths), 2)
+            task_copy = self.wp.extract_tasks(output_paths[0])
+            solution_copy = self.wp.extract_tasks(output_paths[1])
+            expected_ids = ['2.0', '2.1', '1.0', '1.1']
+            self.assertEqual([task['id'] for task in task_copy], expected_ids)
+            self.assertEqual([task['id'] for task in solution_copy], expected_ids)
+            self.assertIn('Beta 20', '\n'.join(task_copy[0]['content']))
+            self.assertIn('Antwort Beta 20', '\n'.join(solution_copy[0]['content']))
+            self.assertIn('Alpha 10', '\n'.join(self.wp.extract_tasks(str(task_source))[0]['content']))
+
+    def test_pair_editor_rejects_non_local_ollama_host(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            task_source = Path(tmp) / 'Aufgaben_Demo.docx'
+            solution_source = Path(tmp) / 'Lösungen_Demo.docx'
+            rows = [('D-001', 'Demo', 'Aufgabe', '')]
+            self._make_collection_doc(task_source, rows)
+            self._make_collection_doc(solution_source, rows)
+            editor = TaskPairEditor(self.wp)
+
+            with patch('task_pair_editor.urllib.request.build_opener') as build_opener:
+                with self.assertRaisesRegex(ValueError, 'localhost'):
+                    editor.prepare(
+                        task_source,
+                        solution_source,
+                        instruction='Formuliere die Aufgabe um.',
+                        model='local-model',
+                        ollama_host='http://example.org:11434',
+                    )
+
+            build_opener.assert_not_called()
+
+    def test_pair_editor_applies_local_model_rewrites_to_both_documents(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            task_source = Path(tmp) / 'Aufgaben_Demo.docx'
+            solution_source = Path(tmp) / 'Lösungen_Demo.docx'
+            self._make_collection_doc(
+                task_source,
+                [('D-001', 'Demo', 'Alte Aufgabe', '')],
+            )
+            self._make_collection_doc(
+                solution_source,
+                [('D-001', 'Demo', 'Alte Aufgabe', 'Alte Antwort')],
+            )
+            model_result = {
+                'changes': [
+                    {
+                        'task_id': 'D-001',
+                        'side': 'task',
+                        'field': 'aufgabenstellungpflicht',
+                        'paragraphs': ['Neue Aufgabe'],
+                    },
+                    {
+                        'task_id': 'D-001',
+                        'side': 'solution',
+                        'field': 'loesungsmoeglichkeithinweisoptional',
+                        'paragraphs': ['Neue Antwort'],
+                    },
+                ],
+            }
+
+            class FakeResponse:
+                def __enter__(self):
+                    return self
+
+                def __exit__(self, *_args):
+                    return False
+
+                def read(self):
+                    return json.dumps({
+                        'message': {
+                            'content': json.dumps(model_result),
+                        },
+                    }).encode('utf-8')
+
+            class FakeOpener:
+                @staticmethod
+                def open(_request, timeout):
+                    self.assertEqual(timeout, 300)
+                    return FakeResponse()
+
+            editor = TaskPairEditor(self.wp)
+            with patch('task_pair_editor.urllib.request.build_opener', return_value=FakeOpener()):
+                prepared = editor.prepare(
+                    task_source,
+                    solution_source,
+                    instruction='Formuliere Aufgabe und Antwort neu.',
+                    model='test-local-model',
+                )
+
+            output_paths = editor.save(prepared)
+            task_copy = self.wp.extract_tasks(output_paths[0])
+            solution_copy = self.wp.extract_tasks(output_paths[1])
+            self.assertIn('Neue Aufgabe', '\n'.join(task_copy[0]['content']))
+            self.assertIn('Neue Antwort', '\n'.join(solution_copy[0]['content']))
+            self.assertIn('Alte Aufgabe', '\n'.join(self.wp.extract_tasks(str(task_source))[0]['content']))
+
+    def test_pair_editor_copies_and_relinks_external_attachments(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            task_dir = root / 'data' / 'Aufgaben'
+            solution_dir = root / 'data' / 'Lösungen'
+            task_source = task_dir / 'Aufgaben_Demo.docx'
+            solution_source = solution_dir / 'Lösungen_Demo.docx'
+            task_attachment = task_dir / 'Demo' / 'Anlage.docx'
+            solution_attachment = solution_dir / 'Anlage.docx'
+            task_attachment.parent.mkdir(parents=True)
+            solution_dir.mkdir(parents=True)
+
+            def create_attachment(path, text):
+                document = Document()
+                document.add_table(rows=1, cols=1).cell(0, 0).text = text
+                document.save(path)
+
+            create_attachment(task_attachment, 'Alt in Aufgabe')
+            create_attachment(solution_attachment, 'Alt in Lösung')
+            self._make_collection_doc(
+                task_source,
+                [('D-001', 'Demo', '<<tabelle=Anlage.docx>>', '')],
+            )
+            self._make_collection_doc(
+                solution_source,
+                [('D-001', 'Demo', '<<tabelle=Anlage.docx>>', 'Antwort')],
+            )
+            editor = TaskPairEditor(self.wp)
+            prepared = editor.prepare(
+                task_source,
+                solution_source,
+                replacements=[{'old': 'Alt', 'new': 'Neu'}],
+            )
+            output_paths = editor.save(prepared)
+
+            task_copy = self.wp.extract_tasks(output_paths[0])[0]
+            solution_copy = self.wp.extract_tasks(output_paths[1])[0]
+            self.assertFalse(task_copy['external_table_missing'])
+            self.assertFalse(solution_copy['external_table_missing'])
+            self.assertEqual(len(prepared.attachments), 2)
+            self.assertIn(
+                'Neu in Aufgabe',
+                Document(task_copy['external_table_path']).tables[0].cell(0, 0).text,
+            )
+            self.assertIn(
+                'Neu in Lösung',
+                Document(solution_copy['external_table_path']).tables[0].cell(0, 0).text,
+            )
+            self.assertIn('Alt in Aufgabe', Document(task_attachment).tables[0].cell(0, 0).text)
+
+    def test_pair_editor_keeps_run_formatting_for_guided_replacements(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            task_source = Path(tmp) / 'Aufgaben_Demo.docx'
+            solution_source = Path(tmp) / 'Lösungen_Demo.docx'
+            rows = [('D-001', 'Demo', 'Firma Alt Ende', '')]
+            self._make_collection_doc(task_source, rows)
+            self._make_collection_doc(solution_source, rows)
+            task_document = Document(task_source)
+            value_cell = task_document.tables[0].rows[3].cells[1]
+            value_cell.text = ''
+            paragraph = value_cell.paragraphs[0]
+            paragraph.add_run('Firma Al')
+            italic_run = paragraph.add_run('t Ende')
+            italic_run.italic = True
+            task_document.save(task_source)
+
+            prepared = TaskPairEditor(self.wp).prepare(
+                task_source,
+                solution_source,
+                replacements=[{'old': 'Alt', 'new': 'Neu'}],
+            )
+            output_paths = TaskPairEditor(self.wp).save(prepared)
+            output_paragraph = Document(output_paths[0]).tables[0].rows[3].cells[1].paragraphs[0]
+
+            nonempty_runs = [run for run in output_paragraph.runs if run.text]
+            self.assertEqual([run.text for run in nonempty_runs], ['Firma Neu', ' Ende'])
+            self.assertTrue(nonempty_runs[1].italic)
+
+    def test_pair_editor_can_rewrite_referenced_attachments_with_local_model(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            task_dir = root / 'data' / 'Aufgaben'
+            solution_dir = root / 'data' / 'Lösungen'
+            task_source = task_dir / 'Aufgaben_Demo.docx'
+            solution_source = solution_dir / 'Lösungen_Demo.docx'
+            task_attachment = task_dir / 'Demo' / 'Anlage.docx'
+            solution_attachment = solution_dir / 'Anlage.docx'
+            task_attachment.parent.mkdir(parents=True)
+            solution_dir.mkdir(parents=True)
+
+            def create_attachment(path, text):
+                document = Document()
+                document.add_table(rows=1, cols=1).cell(0, 0).text = text
+                document.save(path)
+
+            create_attachment(task_attachment, 'Ursprünglicher Aufgabenwert')
+            create_attachment(solution_attachment, 'Ursprünglicher Lösungswert')
+            self._make_collection_doc(
+                task_source,
+                [('D-001', 'Demo', '<<tabelle=Anlage.docx>>', '')],
+            )
+            self._make_collection_doc(
+                solution_source,
+                [('D-001', 'Demo', '<<tabelle=Anlage.docx>>', 'Antwort')],
+            )
+            model_result = {
+                'changes': [
+                    {
+                        'attachment_id': 'attachment_1',
+                        'side': 'attachment',
+                        'paragraphs': ['Überarbeiteter Aufgabenwert'],
+                    },
+                    {
+                        'attachment_id': 'attachment_2',
+                        'side': 'attachment',
+                        'paragraphs': ['Überarbeiteter Lösungswert'],
+                    },
+                ],
+            }
+
+            class FakeResponse:
+                def __enter__(self):
+                    return self
+
+                def __exit__(self, *_args):
+                    return False
+
+                def read(self):
+                    return json.dumps({
+                        'message': {
+                            'content': json.dumps(model_result),
+                        },
+                    }).encode('utf-8')
+
+            class FakeOpener:
+                @staticmethod
+                def open(_request, timeout):
+                    self.assertEqual(timeout, 300)
+                    return FakeResponse()
+
+            editor = TaskPairEditor(self.wp)
+            with patch('task_pair_editor.urllib.request.build_opener', return_value=FakeOpener()):
+                prepared = editor.prepare(
+                    task_source,
+                    solution_source,
+                    instruction='Überarbeite die Werte in den Anlagen.',
+                    model='test-local-model',
+                )
+
+            output_paths = editor.save(prepared)
+            task_copy = self.wp.extract_tasks(output_paths[0])[0]
+            solution_copy = self.wp.extract_tasks(output_paths[1])[0]
+            self.assertIn(
+                'Überarbeiteter Aufgabenwert',
+                Document(task_copy['external_table_path']).tables[0].cell(0, 0).text,
+            )
+            self.assertIn(
+                'Überarbeiteter Lösungswert',
+                Document(solution_copy['external_table_path']).tables[0].cell(0, 0).text,
+            )
 
     def test_shipped_personalwirtschaft_reference_is_exported(self):
         source = Path(ROOT) / 'data' / 'Aufgaben' / 'Personalwirtschaft' / 'Aufgaben_Personalwirtschaft.docx'

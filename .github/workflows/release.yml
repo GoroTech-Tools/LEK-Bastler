@@ -174,7 +174,49 @@ jobs:
                       raise SystemExit(f"Lösungsdatei fehlt oder weicht in der EXE ab: {relative}")
                   if relative not in package.namelist() or package.read(relative) != expected:
                       raise SystemExit(f"Lösungsdatei fehlt oder weicht im ZIP ab: {relative}")
+          with ZipFile(Path("release") / f"LEK-Bastler_{version}_KI-Setup.zip") as package:
+              for solution in solutions:
+                  relative = solution.as_posix()
+                  expected = solution.read_bytes()
+                  if relative not in package.namelist() or package.read(relative) != expected:
+                      raise SystemExit(f"Lösungsdatei fehlt oder weicht im KI-Setup-ZIP ab: {relative}")
           print(f"{len(solutions)} Lösungsdatei(en) in EXE und ZIP geprüft.")
+          '@ | ./.venv/Scripts/python.exe -
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Verify AI setup package
+        shell: pwsh
+        env:
+          VERSION: ${{ steps.set_version.outputs.version }}
+        run: |
+          @'
+          import os
+          from pathlib import Path
+          from zipfile import ZipFile
+
+          version = os.environ["VERSION"]
+          package_path = Path("release") / f"LEK-Bastler_{version}_KI-Setup.zip"
+          if package_path.stat().st_size > 500 * 1024 * 1024:
+              raise SystemExit("Das KI-Setup-Paket ist unerwartet groß; Modell und Ollama gehören nicht in dieses ZIP.")
+          required = {
+              "Install-LEK-Bastler-KI.ps1",
+              "Install-LEK-Bastler-KI.cmd",
+              "Start-LEK-Bastler-KI.ps1",
+              "Start-LEK-Bastler-KI.cmd",
+              "KI-SETUP-README.txt",
+              f"LEK-Bastler_{version}.exe",
+          }
+          with ZipFile(package_path) as package:
+              names = set(package.namelist())
+              missing = required - names
+              if missing:
+                  raise SystemExit(f"KI-Setup-Dateien fehlen: {', '.join(sorted(missing))}")
+              installer = package.read("Install-LEK-Bastler-KI.ps1").decode("utf-8")
+              if "__APP_VERSION__" in installer or f"$appVersion = '{version}'" not in installer:
+                  raise SystemExit("Versionsplatzhalter im KI-Setup-Installer ist nicht ersetzt.")
+              if any(name.startswith(("ollama/", "ollama-models/")) for name in names):
+                  raise SystemExit("Ollama-Binärdateien oder Modell wurden fälschlich ins KI-Setup-ZIP gepackt.")
+          print(f"KI-Setup-Paket geprüft: {package_path}")
           '@ | ./.venv/Scripts/python.exe -
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
@@ -187,7 +229,7 @@ jobs:
           New-Item -ItemType Directory -Force -Path $releaseDir | Out-Null
           $notesPath = Join-Path $releaseDir "RELEASE_NOTES_v${env:VERSION}.md"
           if (-not (Test-Path $notesPath)) {
-            Set-Content -Path $notesPath -Encoding utf8 -NoNewline -Value "# Release Notes v${env:VERSION}`r`n`r`n## Enthalten`r`n`r`n- LEK-Bastler im Versionsstand ${env:VERSION}.`r`n- Build/Release-Artefakte aus dist und release wurden erzeugt.`r`n`r`n## Download`r`n`r`n- [ZIP direkt herunterladen](https://github.com/GoroTech-Tools/LEK-Bastler/releases/download/v${env:VERSION}/LEK-Bastler_${env:VERSION}.zip)`r`n`r`n## Artefakte`r`n`r`n- dist/LEK-Bastler_${env:VERSION}/LEK-Bastler_${env:VERSION}.exe`r`n- release/LEK-Bastler_${env:VERSION}.zip`r`n- release/RELEASE_NOTES_v${env:VERSION}.md`r`n"
+            Set-Content -Path $notesPath -Encoding utf8 -NoNewline -Value "# Release Notes v${env:VERSION}`r`n`r`n## Enthalten`r`n`r`n- LEK-Bastler im Versionsstand ${env:VERSION}.`r`n- Standard-ZIP und optionales KI-Setup-Paket.`r`n`r`n## Download`r`n`r`n- [Standard-ZIP herunterladen](https://github.com/GoroTech-Tools/LEK-Bastler/releases/download/v${env:VERSION}/LEK-Bastler_${env:VERSION}.zip)`r`n- [KI-Setup herunterladen](https://github.com/GoroTech-Tools/LEK-Bastler/releases/download/v${env:VERSION}/LEK-Bastler_${env:VERSION}_KI-Setup.zip)`r`n`r`n## Artefakte`r`n`r`n- dist/LEK-Bastler_${env:VERSION}/LEK-Bastler_${env:VERSION}.exe`r`n- release/LEK-Bastler_${env:VERSION}.zip`r`n- release/LEK-Bastler_${env:VERSION}_KI-Setup.zip`r`n- release/RELEASE_NOTES_v${env:VERSION}.md`r`n"
           }
 
       - name: Upload workflow artifacts
@@ -197,6 +239,7 @@ jobs:
           path: |
             dist/LEK-Bastler_${{ steps.set_version.outputs.version }}/LEK-Bastler_${{ steps.set_version.outputs.version }}.exe
             release/LEK-Bastler_${{ steps.set_version.outputs.version }}.zip
+            release/LEK-Bastler_${{ steps.set_version.outputs.version }}_KI-Setup.zip
             release/RELEASE_NOTES_v${{ steps.set_version.outputs.version }}.md
 
       - name: Publish GitHub release
@@ -213,6 +256,7 @@ jobs:
           files: |
             dist/LEK-Bastler_${{ steps.set_version.outputs.version }}/LEK-Bastler_${{ steps.set_version.outputs.version }}.exe
             release/LEK-Bastler_${{ steps.set_version.outputs.version }}.zip
+            release/LEK-Bastler_${{ steps.set_version.outputs.version }}_KI-Setup.zip
             release/RELEASE_NOTES_v${{ steps.set_version.outputs.version }}.md
 
       - name: Guardrail - normalize release titles
