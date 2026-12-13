@@ -2395,6 +2395,7 @@ class WordProcessor:
             doc: Ziel-Word-Dokument (LEK)
             paragraphs: Liste von Quell-Paragraphen
         """
+        copied_paragraphs = []
         for paragraph in paragraphs:
             if not paragraph.text.strip():
                 # Leere Absätze als solche übernehmen
@@ -2442,6 +2443,9 @@ class WordProcessor:
                             new_run.underline = run.underline
                     except:
                         pass
+            copied_paragraphs.append(new_paragraph._element)
+
+        self._ensure_blank_lines_after_paragraphs(copied_paragraphs)
 
     def _copy_table_with_formatting(self, doc, source_table):
         """
@@ -2692,7 +2696,8 @@ class WordProcessor:
             inserted_external = bool(result.get('inserted_external'))
 
         if not written and str(fallback_text or '').strip():
-            doc.add_paragraph(str(fallback_text).strip())
+            paragraph = doc.add_paragraph(str(fallback_text).strip())
+            self._ensure_blank_lines_after_paragraphs([paragraph._element])
             written = True
 
         return {
@@ -2720,6 +2725,7 @@ class WordProcessor:
         appended_any = False
         started_content = False
         inserted_external = False
+        copied_paragraphs = []
 
         for child in list(tc):
             tag_local = child.tag.split('}')[-1] if '}' in child.tag else child.tag
@@ -2767,6 +2773,8 @@ class WordProcessor:
             else:
                 body.append(cloned)
 
+            if tag_local == 'p':
+                copied_paragraphs.append(cloned)
             if tag_local == 'tbl':
                 # Nach Tabellen immer eine Leerzeile
                 doc.add_paragraph()
@@ -2774,10 +2782,22 @@ class WordProcessor:
             appended_any = True
             started_content = True
 
+        self._ensure_blank_lines_after_paragraphs(copied_paragraphs)
         return {
             'written': appended_any,
             'inserted_external': inserted_external,
         }
+
+    def _ensure_blank_lines_after_paragraphs(self, paragraphs):
+        """Ergänzt fehlende Leerzeilen nach den angegebenen Absätzen."""
+        for paragraph in paragraphs:
+            if self._is_effectively_empty_paragraph_xml(paragraph):
+                continue
+            next_element = paragraph.getnext()
+            if (next_element is None or next_element.tag != qn('w:p')
+                    or not self._is_effectively_empty_paragraph_xml(next_element)
+                    or next_element.xpath('.//w:br|./w:pPr/w:sectPr')):
+                paragraph.addnext(OxmlElement('w:p'))
 
     def _is_effectively_empty_paragraph_xml(self, paragraph_xml):
         """Prüft, ob ein Absatz praktisch leer ist (kein sichtbarer Text/Objektinhalt)."""
@@ -2886,9 +2906,6 @@ class WordProcessor:
                 continue
 
             if has_content:
-                if blocks_written > 0:
-                    # Leerzeile nur zwischen Blöcken, nicht nach dem letzten
-                    doc.add_paragraph()
                 blocks_written += 1
 
         if not inserted_external and self._insert_external_table_reference(doc, task):
@@ -2906,7 +2923,8 @@ class WordProcessor:
             for line in task.get('content', []) or []:
                 line_text = str(line or '').strip()
                 if line_text:
-                    doc.add_paragraph(line_text)
+                    paragraph = doc.add_paragraph(line_text)
+                    self._ensure_blank_lines_after_paragraphs([paragraph._element])
 
     def _strip_leading_task_heading_element(self, all_elements, task_title=''):
         """Entfernt einen führenden Aufgaben-Heading-Absatz aus all_elements (falls vorhanden)."""
@@ -2958,6 +2976,7 @@ class WordProcessor:
         rel_map = {}
         wrote_any = False
         inserted_external = False
+        copied_paragraphs = []
 
         for element in elements:
             try:
@@ -3004,6 +3023,8 @@ class WordProcessor:
                 else:
                     body.append(cloned)
 
+                if etype == 'paragraph':
+                    copied_paragraphs.append(cloned)
                 if etype == 'table':
                     doc.add_paragraph()
 
@@ -3012,6 +3033,7 @@ class WordProcessor:
                 doc.add_paragraph(f"[Element konnte nicht kopiert werden: {str(e)[:80]}]")
                 wrote_any = True
 
+        self._ensure_blank_lines_after_paragraphs(copied_paragraphs)
         if not inserted_external:
             inserted_external = self._insert_external_table_reference(doc, task)
             wrote_any = inserted_external or wrote_any
@@ -3182,7 +3204,8 @@ class WordProcessor:
 
         for content_line in task.get('content', []) or []:
             if str(content_line).strip():
-                doc.add_paragraph(str(content_line))
+                paragraph = doc.add_paragraph(str(content_line))
+                self._ensure_blank_lines_after_paragraphs([paragraph._element])
 
         self._insert_external_table_reference(doc, task)
 

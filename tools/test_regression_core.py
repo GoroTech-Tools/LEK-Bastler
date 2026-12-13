@@ -703,6 +703,62 @@ class RegressionCoreTests(unittest.TestCase):
             body_text = '\n'.join(str(p.text or '') for p in out_doc.paragraphs[1:])
             self.assertNotIn('Punkte:', body_text)
 
+    def test_structured_export_adds_blank_lines_after_each_text_paragraph(self):
+        source = Document()
+        table = source.add_table(rows=0, cols=2)
+        for key, lines in [
+            ('ID', ['A-123']),
+            ('Titel', ['Abstände']),
+            ('Intro/Einleitung (optional)', ['Intro 1', 'Intro 2']),
+            ('Aufgabenstellung (Pflicht)', ['Aufgabe 1', 'Aufgabe 2']),
+            ('Lösungsmöglichkeit/Hinweis (optional)', ['Lösung 1', 'Lösung 2']),
+        ]:
+            row = table.add_row()
+            row.cells[0].text = key
+            row.cells[1].text = lines[0]
+            for line in lines[1:]:
+                row.cells[1].add_paragraph(line)
+
+        task = {'title': 'Abstände', 'all_elements': [{'type': 'table', 'content': table}]}
+        output = Document()
+        self.wp._prepare_target_document_context(output, [task])
+        self.wp.append_task_to_lek_document(output, task)
+
+        self.assertEqual([p.text for p in output.paragraphs], [
+            'Abstände', '', 'Intro 1', '', 'Intro 2', '',
+            'Aufgabe 1', '', 'Aufgabe 2', '', 'Lösung 1', '', 'Lösung 2', '',
+        ])
+
+    def test_unstructured_export_reuses_existing_blank_lines(self):
+        source = Document()
+        first = source.add_paragraph('Erster Absatz')
+        blank = source.add_paragraph()
+        second = source.add_paragraph('Zweiter Absatz')
+        task = {
+            'title': 'Aufgabe',
+            'all_elements': [{'type': 'paragraph', 'content': p} for p in (first, blank, second)],
+        }
+        output = Document()
+        self.wp.append_task_to_lek_document(output, task)
+
+        self.assertEqual([p.text for p in output.paragraphs], [
+            'Aufgabe', '', 'Erster Absatz', '', 'Zweiter Absatz', '',
+        ])
+
+    def test_fallback_export_adds_blank_lines_after_each_paragraph(self):
+        source = Document()
+        paragraphs = [source.add_paragraph('Absatz 1'), source.add_paragraph('Absatz 2')]
+        for task in (
+            {'title': 'Aufgabe', 'original_paragraphs': paragraphs},
+            {'title': 'Aufgabe', 'content': ['Absatz 1', 'Absatz 2']},
+        ):
+            with self.subTest(task=task):
+                output = Document()
+                self.wp.append_task_to_lek_document(output, task)
+                self.assertEqual([p.text for p in output.paragraphs], [
+                    'Aufgabe', '', 'Absatz 1', '', 'Absatz 2', '',
+                ])
+
     def test_export_adds_blank_lines_and_sets_table_to_full_width(self):
         with tempfile.TemporaryDirectory() as tmp:
             src_path = os.path.join(tmp, 'heading_with_table.docx')
